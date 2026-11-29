@@ -9,7 +9,7 @@
 - **Base de datos:** timeouts de conexión y de consulta, manejador de errores del pool y rollback seguro.
 
 ## Pendiente (requiere cambios fuera del código)
-1. **Definir `DB_SSL_CA_BASE64` en producción.** Sin él, la API cifra pero no verifica el certificado de la base.
+1. **Comprobar que `DB_SSL_CA_BASE64` sigue definido en Lambda** (ver `docs/DEPLOY-API-AWS.md`). Sin él, la API cifra pero no verifica el certificado de la base; en producción deja un aviso en el registro.
 2. **Cabeceras en CloudFront** (Response headers policy) para la web: `Content-Security-Policy` (`connect-src 'self' https://*.supabase.co`), `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Strict-Transport-Security`.
 3. **Límite real de peticiones:** AWS WAF (rate-based rule); el de la API es por instancia.
 4. **Supabase:** activar contraseñas mínimas de 10 caracteres y protección contra contraseñas filtradas; valorar MFA para el rol coordinador.

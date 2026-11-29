@@ -13,7 +13,7 @@ Proyecto de Modelado Ágil de Software (IS-505, 2026-2, Paralelo B), Software 5�
 | `web/` | Frontend: Vite + React + TypeScript. Login con Supabase Auth y pantallas según el rol | HU-01 a HU-08, HU-10 y HU-11 con sesión iniciada |
 | `.github/workflows/` | Integración continua y despliegue de la web en AWS (GitHub Actions) | `ci.yml` y `deploy.yml`; configuración en [`docs/DEPLOY-AWS.md`](docs/DEPLOY-AWS.md) |
 | `scripts/` | Verificación posterior al despliegue y escaneo de secretos | `smoke-test.sh` y `check-secrets.sh` |
-| `docs/` | Guías de despliegue y de la práctica DevOps, y evidencias | [`DEPLOY-AWS.md`](docs/DEPLOY-AWS.md) (web), [`DEPLOY-API-AWS.md`](docs/DEPLOY-API-AWS.md) (API), [`PRACTICA-DEVOPS.md`](docs/PRACTICA-DEVOPS.md) |
+| `docs/` | Guías de despliegue, de la práctica DevOps y de seguridad, y evidencias | [`DEPLOY-AWS.md`](docs/DEPLOY-AWS.md) (web), [`DEPLOY-API-AWS.md`](docs/DEPLOY-API-AWS.md) (API), [`PRACTICA-DEVOPS.md`](docs/PRACTICA-DEVOPS.md), [`SEGURIDAD.md`](docs/SEGURIDAD.md) |
 
 ## Arquitectura
 
@@ -35,7 +35,7 @@ Una CloudFront Function quita el prefijo `/api` (igual que el proxy de Vite) y o
 
 - **Base de datos:** las reglas de negocio viven en la base (no se pueden saltar desde la API): fechas válidas, un recurso averiado no se presta, dos préstamos confirmados no se superponen, estados de las solicitudes, lista de espera con promoción automática al devolver y permisos por fila (RLS). Detalle en [`db/README.md`](db/README.md).
 - **API:** el usuario sale del token de Supabase, nunca del body de la petición. Traduce los errores de la base a respuestas 400, 403, 404 o 409 con mensajes en español.
-- **Web:** guarda la sesión de Supabase, manda el token en cada petición y muestra a cada persona solo lo que corresponde a su rol.
+- **Web:** guarda la sesión de Supabase, manda el token en cada petición y muestra a cada persona solo lo que corresponde a su rol. Cierra la sesión sola tras 15 minutos sin actividad (con aviso un minuto antes).
 
 ## Roles y qué ve cada uno
 
@@ -78,6 +78,7 @@ Cada carpeta trae un `.env.example` con la plantilla. Se copia a `.env` y se rel
 | `PORT` | Puerto de la API (`4200`) |
 | `SUPABASE_URL` | URL del proyecto (`https://<ref>.supabase.co`) |
 | `SUPABASE_KEY` | Clave **publishable** (pública) |
+| `DB_SSL_CA_BASE64` | Opcional en local; obligatoria en producción. Certificado CA de Supabase en base64 para verificar la conexión a la base |
 
 `web/.env`:
 
@@ -85,6 +86,7 @@ Cada carpeta trae un `.env.example` con la plantilla. Se copia a `.env` y se rel
 |---|---|
 | `VITE_SUPABASE_URL` | La misma URL del proyecto |
 | `VITE_SUPABASE_KEY` | La misma clave **publishable** |
+| `VITE_INACTIVIDAD_MINUTOS` | Opcional. Minutos sin actividad antes de cerrar la sesión (mínimo 2, por defecto 15) |
 
 Nunca pongas una clave `service_role` o `sb_secret_` en la web ni en el repositorio. Las contraseñas de los usuarios de prueba y la de la base de datos se guardan fuera del repositorio.
 
@@ -113,7 +115,7 @@ El frontend usa un proxy de Vite: las llamadas a `/api/*` van a `http://localhos
 
 ## API
 
-Todas las rutas piden `Authorization: Bearer <token de Supabase>`. Sin sesión responden 401; con un rol que no corresponde, 403.
+Todas las rutas piden `Authorization: Bearer <token de Supabase>`. Sin sesión responden 401; con un rol que no corresponde, 403. Un `:id` que no es un entero responde 400 («Indica un identificador válido.») y superar 120 peticiones por minuto desde la misma IP responde 429 con el encabezado `Retry-After`.
 
 | Método | Ruta | Rol | Descripción |
 |---|---|---|---|
@@ -146,7 +148,12 @@ Todas las rutas piden `Authorization: Bearer <token de Supabase>`. Sin sesión r
 - El propietario de un recurso, el solicitante de un préstamo, quien reporta una avería, quien se anota en la lista de espera y quien abre o avanza una orden de reparación salen siempre del token, nunca del body.
 - La web solo usa la clave pública de Supabase.
 - Los permisos también se aplican en la base de datos (RLS), no solo en la API.
-- La conexión a la base verifica el certificado de Supabase: si existe la variable `DB_SSL_CA_BASE64` (el CA de Supabase en base64, configurada en Lambda), `db.service.ts` usa `ssl: { ca, rejectUnauthorized: true }`. Sin esa variable (desarrollo local) cifra la conexión sin verificar el certificado.
+- La conexión a la base verifica el certificado de Supabase: si existe la variable `DB_SSL_CA_BASE64` (el CA de Supabase en base64, configurada en Lambda), `db.service.ts` usa `ssl: { ca, rejectUnauthorized: true }`. Sin esa variable (desarrollo local) cifra la conexión sin verificar el certificado, y en producción la API deja un aviso en el registro.
+- **Sesión (web):** cierre automático tras 15 minutos de inactividad (`VITE_INACTIVIDAD_MINUTOS`), con aviso de un minuto y botón «Seguir conectado». La actividad se comparte entre pestañas y el cierre funciona aunque el equipo se suspenda. Si la API responde 401, la web cierra la sesión local.
+- **Login (web):** botón para mostrar u ocultar la contraseña, aviso de Bloq Mayús, mensajes distintos para error de red y credenciales incorrectas, y una pausa de 30 s con cuenta regresiva tras 5 contraseñas incorrectas seguidas (Supabase también limita en el servidor).
+- **API:** cabeceras de seguridad (`X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy`, `Strict-Transport-Security`, `Referrer-Policy`) y `Cache-Control: no-store`; sin `X-Powered-By`; cuerpo JSON de máximo 50 kB; límite de 120 peticiones por minuto por IP (en memoria, por instancia); ids de la URL validados.
+- **Rendimiento:** el guard guarda 30 segundos el resultado token → usuario para no consultar a Supabase y a la base en cada petición (un token revocado puede seguir valiendo hasta ese tiempo); la base tiene tiempos límite de conexión, de consulta y de transacción; las peticiones de la web se cortan a los 20 s.
+- Lo que falta (cabeceras en CloudFront, límite real con AWS WAF, MFA, contraseñas más largas en Supabase): [`docs/SEGURIDAD.md`](docs/SEGURIDAD.md).
 
 ## Tablero Kanban
 
@@ -396,3 +403,6 @@ Dos workflows en `.github/workflows/`:
 - [x] Despliegue de la API en AWS Lambda detrás de CloudFront (`/api/*`)
 - [x] Automatizar el despliegue de la API en el pipeline (`deploy.yml`: imagen en ECR + Lambda)
 - [x] Verificar el certificado de la base de datos (`ssl` en `db.service.ts`)
+- [x] Login con contraseña visible a voluntad, avisos y pausa tras intentos fallidos
+- [x] Cierre de sesión por inactividad en la web
+- [x] Endurecimiento de la API: cabeceras, límite de peticiones, ids validados, caché del guard y tiempos límite en la base
