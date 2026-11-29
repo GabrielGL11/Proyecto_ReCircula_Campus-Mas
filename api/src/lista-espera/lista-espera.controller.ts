@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Inject, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { IdValido } from '../common/id-valido.js';
 import { AuthGuard, type Usuario } from '../auth/auth.guard.js';
 import { UsuarioActual } from '../auth/usuario.decorator.js';
 import type { CrearEsperaDto } from './lista-espera.js';
@@ -23,7 +24,7 @@ export class ListaEsperaController {
 
   // PATCH /lista-espera/:id/cancelar
   @Patch(':id/cancelar')
-  cancelar(@Param('id') id: string, @UsuarioActual() usuario: Usuario) {
-    return this.listaEspera.cancelar(Number(id), usuario);
+  cancelar(@Param('id', IdValido) id: number, @UsuarioActual() usuario: Usuario) {
+    return this.listaEspera.cancelar(id, usuario);
   }
 }

@@ -23,6 +23,11 @@ export interface Usuario {
 @Injectable()
 export class AuthGuard implements CanActivate {
   private cliente?: SupabaseClient;
+  // Caché corta token → usuario: evita llamar a Supabase y a la base en CADA petición (la web lanza
+  // varias a la vez). Un token revocado puede seguir valiendo hasta TTL_MS; por eso es corto.
+  private readonly cache = new Map<string, { usuario: Usuario; vence: number }>();
+  private static readonly TTL_MS = 30_000;
+  private static readonly MAX_CACHE = 500;
 
   constructor(
     @Inject(ConfigService) private readonly config: ConfigService,
@@ -45,6 +50,14 @@ export class AuthGuard implements CanActivate {
     const token = cabecera?.startsWith('Bearer ') ? cabecera.slice(7) : undefined;
     if (!token) throw new UnauthorizedException('Inicia sesión para continuar.');
 
+    const ahora = Date.now();
+    const guardado = this.cache.get(token);
+    if (guardado && guardado.vence > ahora) {
+      req.usuario = guardado.usuario;
+      return true;
+    }
+    this.cache.delete(token);
+
     const { data, error } = await this.supabase.auth.getUser(token);
     if (error || !data.user) throw new UnauthorizedException('Tu sesión no es válida o venció.');
 
@@ -53,6 +66,12 @@ export class AuthGuard implements CanActivate {
       [data.user.id],
     );
     if (rows.length === 0) throw new ForbiddenException('Tu cuenta no está registrada en ReCircula.');
+
+    if (this.cache.size >= AuthGuard.MAX_CACHE) {
+      for (const [k, v] of this.cache) if (v.vence <= ahora) this.cache.delete(k);
+      if (this.cache.size >= AuthGuard.MAX_CACHE) this.cache.clear();
+    }
+    this.cache.set(token, { usuario: rows[0], vence: ahora + AuthGuard.TTL_MS });
 
     req.usuario = rows[0];
     return true;

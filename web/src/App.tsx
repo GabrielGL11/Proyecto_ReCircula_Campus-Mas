@@ -38,6 +38,10 @@ import {
 } from './api.ts'
 import { useSesion } from './auth/sesion.ts'
 
+// Las funciones de api.ts lanzan un arreglo de mensajes en español; cualquier otro fallo usa el mensaje de respaldo.
+const mensajesDe = (err: unknown, respaldo: string): string[] =>
+  Array.isArray(err) && err.every((m) => typeof m === 'string') && err.length > 0 ? err : [respaldo]
+
 const formatoFecha = (iso: string) => iso.split('-').reverse().join('/')
 
 const etiquetaCategoria = (valor: string) =>
@@ -113,7 +117,7 @@ export default function App() {
         : `«${recurso.nombre}» retirado por mantenimiento.`)
       await Promise.all([cargar(filtrosAplicados.current), cargarPendientes(), cargarConfirmadas()])
     } catch (err) {
-      setErrorMantenimiento(Array.isArray(err) ? err.join(' ') : 'No se pudo actualizar el mantenimiento.')
+      setErrorMantenimiento(mensajesDe(err, 'No se pudo actualizar el mantenimiento.').join(' '))
     } finally {
       setGestionandoRecurso(null)
     }
@@ -156,6 +160,7 @@ export default function App() {
   const [confirmacionEspera, setConfirmacionEspera] = useState<string | null>(null)
   const [enviandoEspera, setEnviandoEspera] = useState(false)
   const [cancelandoEspera, setCancelandoEspera] = useState<number | null>(null)
+  const [errorCancelarEspera, setErrorCancelarEspera] = useState<string | null>(null)
 
   // Reporte de avería (HU-06)
   const [recursoAveria, setRecursoAveria] = useState<number | null>(null)
@@ -220,7 +225,7 @@ export default function App() {
         cargarImpacto(),
       ])
     } catch (err) {
-      setErroresDevolucion(Array.isArray(err) ? (err as string[]) : ['No se pudo registrar la devolución.'])
+      setErroresDevolucion(mensajesDe(err, 'No se pudo registrar la devolución.'))
     } finally {
       setDevolviendo(null)
     }
@@ -256,7 +261,7 @@ export default function App() {
       setHistorial(await listarHistorialOrden(id))
       setErrorHistorial(null)
     } catch (err) {
-      setErrorHistorial(Array.isArray(err) ? (err as string[]).join(' ') : 'No se pudo cargar el historial.')
+      setErrorHistorial(mensajesDe(err, 'No se pudo cargar el historial.').join(' '))
     }
   }
 
@@ -281,7 +286,7 @@ export default function App() {
       setMensajeOrden(`Orden n.º ${orden.id} abierta para «${averia.recursoNombre}».`)
       await cargarOrdenes()
     } catch (err) {
-      setErroresOrden(Array.isArray(err) ? (err as string[]) : ['No se pudo abrir la orden de reparación.'])
+      setErroresOrden(mensajesDe(err, 'No se pudo abrir la orden de reparación.'))
     } finally {
       setTrabajandoOrden(false)
     }
@@ -307,7 +312,7 @@ export default function App() {
         nuevo === 'resuelta' ? cargarImpacto() : Promise.resolve(),
       ])
     } catch (err) {
-      setErroresOrden(Array.isArray(err) ? (err as string[]) : ['No se pudo cambiar el estado de la orden.'])
+      setErroresOrden(mensajesDe(err, 'No se pudo cambiar el estado de la orden.'))
     } finally {
       setTrabajandoOrden(false)
     }
@@ -337,10 +342,10 @@ export default function App() {
         setMensajeDecision(`Rechazada la solicitud de «${s.recursoNombre}».`)
       }
       await cargarPendientes()
-      await cargar(filtrosActivos ? { categoria: filtroCategoria, desde, hasta } : {})
+      await cargar(filtrosAplicados.current)
     } catch (err) {
       // Si falla (por ejemplo, se superpone con un préstamo confirmado), la solicitud sigue pendiente (HU-04 b).
-      setErroresDecision(Array.isArray(err) ? (err as string[]) : ['No se pudo registrar la decisión.'])
+      setErroresDecision(mensajesDe(err, 'No se pudo registrar la decisión.'))
     } finally {
       setDecidiendo(null)
     }
@@ -431,7 +436,7 @@ export default function App() {
       setRecursoEspera(null)
       await cargarListaEspera()
     } catch (err) {
-      setErroresEspera(Array.isArray(err) ? (err as string[]) : ['No se pudo anotar en la lista de espera.'])
+      setErroresEspera(mensajesDe(err, 'No se pudo anotar en la lista de espera.'))
     } finally {
       setEnviandoEspera(false)
     }
@@ -439,10 +444,12 @@ export default function App() {
 
   async function cancelarLugarEspera(id: number) {
     setCancelandoEspera(id)
+    setErrorCancelarEspera(null)
     try {
       await cancelarListaEspera(id)
       await cargarListaEspera()
     } catch {
+      setErrorCancelarEspera('No se pudo cancelar tu lugar en la lista de espera. Inténtalo de nuevo.')
       await cargarListaEspera()
     } finally {
       setCancelandoEspera(null)
@@ -460,10 +467,10 @@ export default function App() {
       setConfirmacionAveria('La avería se reportó correctamente. El recurso ya no aparece disponible.')
       setRecursoAveria(null)
       setDescripcionAveria('')
-      await cargar(filtrosActivos ? { categoria: filtroCategoria, desde, hasta } : {})
+      await cargar(filtrosAplicados.current)
       if (puedeGestionarOrdenes) await Promise.all([cargarOrdenes(), cargarMantenimiento()])
     } catch (err) {
-      setErroresAveria(Array.isArray(err) ? (err as string[]) : ['No se pudo reportar la avería.'])
+      setErroresAveria(mensajesDe(err, 'No se pudo reportar la avería.'))
     } finally {
       setEnviandoAveria(false)
     }
@@ -488,7 +495,7 @@ export default function App() {
       await cargarSolicitudes()
     } catch (err) {
       // Los datos escritos se conservan para poder corregirlos (RNF-02).
-      setErroresSolicitud(Array.isArray(err) ? (err as string[]) : ['No se pudo enviar la solicitud.'])
+      setErroresSolicitud(mensajesDe(err, 'No se pudo enviar la solicitud.'))
     } finally {
       setEnviandoSolicitud(false)
     }
@@ -511,10 +518,12 @@ export default function App() {
   }
 
   useEffect(() => {
+    let activo = true
     void cargar()
     obtenerUsuario()
-      .then(setUsuario)
-      .catch(() => setUsuario(null))
+      .then((u) => { if (activo) setUsuario(u) })
+      .catch(() => { if (activo) setUsuario(null) })
+    return () => { activo = false }
   }, [])
 
   useEffect(() => {
@@ -555,10 +564,10 @@ export default function App() {
       setConfirmacion(`«${nuevo.nombre}» se publicó y ya aparece como disponible.`)
       setNombre('')
       setCategoria('')
-      await cargar(filtrosActivos ? { categoria: filtroCategoria, desde, hasta } : {})
+      await cargar(filtrosAplicados.current)
       if (puedeGestionarOrdenes) await cargarMantenimiento()
     } catch (err) {
-      setErrores(Array.isArray(err) ? (err as string[]) : ['No se pudo publicar el recurso.'])
+      setErrores(mensajesDe(err, 'No se pudo publicar el recurso.'))
     } finally {
       setEnviando(false)
     }
@@ -1233,6 +1242,11 @@ export default function App() {
       {puedeSolicitar && (
         <section aria-labelledby="titulo-espera">
           <h2 id="titulo-espera">Mi lista de espera</h2>
+          {errorCancelarEspera && (
+            <div role="alert" className="mensaje error">
+              {errorCancelarEspera}
+            </div>
+          )}
           {listaEspera.length === 0 ? (
             <p className="vacio">No estás en la lista de espera de ningún recurso.</p>
           ) : (

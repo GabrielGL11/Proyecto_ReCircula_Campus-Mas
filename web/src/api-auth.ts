@@ -24,8 +24,28 @@ export async function apiFetch<T>(ruta: string, opciones: RequestInit = {}): Pro
   }
   if (token) encabezados.set('Authorization', `Bearer ${token}`);
 
+  // Si el servidor no responde en 20 s se corta (antes la pantalla podía quedarse cargando para siempre).
+  const corte = new AbortController();
+  const temporizador = setTimeout(() => corte.abort(), 20_000);
+  opciones.signal?.addEventListener('abort', () => corte.abort(), { once: true });
+
   // El proxy de Vite envía /api/* a http://localhost:4200
-  const respuesta = await fetch(`/api${ruta}`, { ...opciones, headers: encabezados });
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(`/api${ruta}`, { ...opciones, headers: encabezados, signal: corte.signal });
+  } catch (error) {
+    if (corte.signal.aborted && !opciones.signal?.aborted) {
+      throw new ErrorApi(0, ['El servidor tardó demasiado en responder. Inténtalo de nuevo.']);
+    }
+    throw error;
+  } finally {
+    clearTimeout(temporizador);
+  }
+
+  // Token vencido o revocado: se cierra la sesión para volver al login en vez de mostrar errores sueltos.
+  if (respuesta.status === 401 && token) {
+    void supabase.auth.signOut({ scope: 'local' });
+  }
 
   if (!respuesta.ok) {
     let mensajes = ['Ocurrió un error. Inténtalo de nuevo.'];

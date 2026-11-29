@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Inject, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { IdValido } from '../common/id-valido.js';
 import { AuthGuard, type Usuario } from '../auth/auth.guard.js';
 import { UsuarioActual } from '../auth/usuario.decorator.js';
 import type { CrearSolicitudDto } from './solicitud.js';
@@ -29,8 +30,8 @@ export class SolicitudesController {
 
   // PATCH /solicitudes/:id/aprobar   → queda "confirmada" y el recurso se bloquea en esas fechas
   @Patch(':id/aprobar')
-  aprobar(@Param('id') id: string, @UsuarioActual() usuario: Usuario) {
-    return this.solicitudes.aprobar(Number(id), usuario);
+  aprobar(@Param('id', IdValido) id: number, @UsuarioActual() usuario: Usuario) {
+    return this.solicitudes.aprobar(id, usuario);
   }
 
   @Get('confirmadas')
@@ -39,13 +40,13 @@ export class SolicitudesController {
   }
 
   @Patch(':id/devolucion')
-  registrarDevolucion(@Param('id') id: string, @UsuarioActual() usuario: Usuario) {
-    return this.solicitudes.registrarDevolucion(Number(id), usuario);
+  registrarDevolucion(@Param('id', IdValido) id: number, @UsuarioActual() usuario: Usuario) {
+    return this.solicitudes.registrarDevolucion(id, usuario);
   }
 
   // PATCH /solicitudes/:id/rechazar
   @Patch(':id/rechazar')
-  rechazar(@Param('id') id: string, @UsuarioActual() usuario: Usuario) {
-    return this.solicitudes.rechazar(Number(id), usuario);
+  rechazar(@Param('id', IdValido) id: number, @UsuarioActual() usuario: Usuario) {
+    return this.solicitudes.rechazar(id, usuario);
   }
 }

@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Inject, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { IdValido } from '../common/id-valido.js';
 import { AuthGuard, type Usuario } from '../auth/auth.guard.js';
 import { UsuarioActual } from '../auth/usuario.decorator.js';
 import type { AbrirOrdenDto, AvanzarOrdenDto } from './orden-reparacion.js';
@@ -29,13 +30,13 @@ export class OrdenesReparacionController {
 
   // GET /ordenes-reparacion/:id/historial   → quién cambió cada estado y cuándo
   @Get(':id/historial')
-  historial(@Param('id') id: string, @UsuarioActual() usuario: Usuario) {
-    return this.ordenes.historial(Number(id), usuario);
+  historial(@Param('id', IdValido) id: number, @UsuarioActual() usuario: Usuario) {
+    return this.ordenes.historial(id, usuario);
   }
 
   // PATCH /ordenes-reparacion/:id/estado  { estado }   → abierta → en_reparacion → resuelta
   @Patch(':id/estado')
-  avanzar(@Param('id') id: string, @Body() datos: AvanzarOrdenDto, @UsuarioActual() usuario: Usuario) {
-    return this.ordenes.avanzar(Number(id), datos, usuario);
+  avanzar(@Param('id', IdValido) id: number, @Body() datos: AvanzarOrdenDto, @UsuarioActual() usuario: Usuario) {
+    return this.ordenes.avanzar(id, datos, usuario);
   }
 }

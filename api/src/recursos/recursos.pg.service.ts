@@ -59,7 +59,7 @@ export class RecursosPgService {
     this.exigirCoordinador(usuario);
     const { rows } = await this.db.query<Recurso>(
       `select id, nombre, categoria, estado, propietario_id as "propietarioId"
-         from recursos order by nombre, id`,
+         from recursos order by nombre, id limit 500`,
     );
     return rows;
   }

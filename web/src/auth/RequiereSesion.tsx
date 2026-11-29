@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import AvisoInactividad from './AvisoInactividad';
 import Login from './Login';
 import { useSesion } from './sesion';
 
@@ -7,5 +8,10 @@ export default function RequiereSesion({ children }: { children: ReactNode }) {
   const { session, cargando } = useSesion();
   if (cargando) return <p role="status">Cargando…</p>;
   if (!session) return <Login />;
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <AvisoInactividad />
+    </>
+  );
 }

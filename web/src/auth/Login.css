@@ -9,3 +9,8 @@
 .login button:disabled { background: #595959; cursor: progress; }
 .login-error { color: #b00020; font-weight: 600; margin: 0; }
 .login h1 { line-height: 1.2; text-align: center; font-size: 2rem; margin: 0 0 1rem; }
+.login-clave { display: flex; gap: 0.5rem; }
+.login-clave input { flex: 1; min-width: 0; }
+.login button.login-ver { margin-top: 0; padding: 0 0.85rem; background: #fff; color: #0b57d0; border: 1px solid #0b57d0; }
+.login button.login-ver[aria-pressed='true'] { background: #e8f0fe; }
+.login-aviso { color: #7a4b00; font-weight: 600; margin: 0; }

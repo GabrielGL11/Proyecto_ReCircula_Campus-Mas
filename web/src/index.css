@@ -109,3 +109,9 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* Aviso de cierre de sesión por inactividad */
+.aviso-fondo { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: grid; place-items: center; padding: 1rem; z-index: 1000; }
+.aviso-inactividad { background: #fff; color: #1a1a1a; max-width: 24rem; width: 100%; padding: 1.25rem; border-radius: 0.5rem; border: 1px solid #767676; }
+.aviso-inactividad h2 { margin-top: 0; }
+.aviso-inactividad .acciones { display: flex; gap: 0.5rem; flex-wrap: wrap; }

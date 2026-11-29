@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import pg from 'pg';
 
@@ -9,13 +9,24 @@ pg.types.setTypeParser(1082, (v: string) => v); // date -> '2026-11-21'
 @Injectable()
 export class DbService implements OnModuleDestroy {
   private readonly pool: pg.Pool;
+  private readonly log = new Logger(DbService.name);
 
   constructor(@Inject(ConfigService) config: ConfigService) {
     this.pool = new pg.Pool({
       connectionString: config.get<string>('DATABASE_URL'),
       ssl: DbService.opcionesSsl(config),
       max: 5,
+      connectionTimeoutMillis: 5_000, // si no hay conexión libre en 5 s, falla en vez de colgarse
+      idleTimeoutMillis: 30_000,
+      statement_timeout: 10_000, // una consulta lenta no puede ocupar la base más de 10 s
+      idle_in_transaction_session_timeout: 15_000, // transacciones olvidadas se cierran solas
     });
+    // Sin este manejador, un error en una conexión inactiva tumba todo el proceso.
+    this.pool.on('error', (error) => this.log.error(`Error en el pool de la base: ${error.message}`));
+
+    if (process.env.NODE_ENV === 'production' && !config.get<string>('DB_SSL_CA_BASE64')) {
+      this.log.warn('DB_SSL_CA_BASE64 no está definido: la conexión va cifrada pero NO se verifica el certificado de la base.');
+    }
   }
 
   // Si se define DB_SSL_CA_BASE64 (el certificado CA de Supabase en base64), se verifica el
@@ -43,7 +54,8 @@ export class DbService implements OnModuleDestroy {
       await c.query('commit');
       return resultado;
     } catch (error) {
-      await c.query('rollback');
+      // Si el rollback también falla, se conserva el error original (el importante).
+      await c.query('rollback').catch(() => undefined);
       throw error;
     } finally {
       c.release();
