@@ -1,3 +1,5 @@
+import { IsInt, IsString, ValidateIf } from 'class-validator';
+
 export const ESTADOS_ORDEN = ['abierta', 'en_reparacion', 'resuelta'] as const;
 export type EstadoOrden = (typeof ESTADOS_ORDEN)[number];
 
@@ -40,10 +42,14 @@ export interface CambioEstadoOrden {
 }
 
 // Lo que llega en el body: `unknown` porque el cliente puede mandar cualquier cosa.
-export interface AbrirOrdenDto {
+export class AbrirOrdenDto {
+  @ValidateIf((o: AbrirOrdenDto) => o.averiaId !== undefined && o.averiaId !== null)
+  @IsInt({ message: 'Indica la avería de la que nace la orden.' })
   averiaId?: unknown;
 }
 
-export interface AvanzarOrdenDto {
+export class AvanzarOrdenDto {
+  @ValidateIf((o: AvanzarOrdenDto) => o.estado !== undefined && o.estado !== null)
+  @IsString({ message: 'Indica un estado válido: abierta, en_reparacion o resuelta.' })
   estado?: unknown;
 }

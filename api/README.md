@@ -79,7 +79,7 @@ El curso usa PostgreSQL con **TypeORM**; este proyecto usa **PostgreSQL de Supab
 | Registro y login propios con JWT (Semanas 8 y 9) | El login lo hace **Supabase Auth**; `AuthGuard` valida su token |
 | Guards de roles (Semana 10) | `@Roles()` + `RolesGuard` |
 | Filtros, interceptores y arquitectura en capas (Semana 11) | `common/` (filtro e interceptor globales) y controlador → servicio → base |
-| `class-validator` en los DTO (Semana 3) | Validación manual con funciones puras (`validar.ts`) que devuelven todos los errores juntos. **Pendiente:** pasar los DTO a clases con `class-validator` y un `ValidationPipe` global (`npm install class-validator class-transformer`) |
+| `class-validator` en los DTO (Semana 3) | Los DTO son clases con decoradores de `class-validator` (`@IsString`, `@IsInt`, `@IsIn`) y un `ValidationPipe` global (`APP_PIPE` en `app.module.ts`, con `whitelist` y `stopAtFirstError`) que revisa el tipo de cada campo. Las reglas de negocio (campos vacíos, fechas en orden, no empezar en el pasado) siguen en funciones puras (`validar.ts`) dentro de los servicios, como segunda barrera. Las clases se prueban en `src/common/dto.spec.ts` |
 
 ## Pruebas
 

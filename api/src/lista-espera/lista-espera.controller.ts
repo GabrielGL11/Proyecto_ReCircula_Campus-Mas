@@ -2,7 +2,7 @@ import { Body, Controller, Get, Inject, Param, Patch, Post, UseGuards } from '@n
 import { IdValido } from '../common/id-valido.js';
 import { AuthGuard, type Usuario } from '../auth/auth.guard.js';
 import { UsuarioActual } from '../auth/usuario.decorator.js';
-import type { CrearEsperaDto } from './lista-espera.js';
+import { CrearEsperaDto } from './lista-espera.js';
 import { ListaEsperaPgService } from './lista-espera.pg.service.js';
 
 @Controller('lista-espera')

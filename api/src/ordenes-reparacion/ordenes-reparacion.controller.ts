@@ -4,7 +4,7 @@ import { AuthGuard, type Usuario } from '../auth/auth.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import { UsuarioActual } from '../auth/usuario.decorator.js';
-import type { AbrirOrdenDto, AvanzarOrdenDto } from './orden-reparacion.js';
+import { AbrirOrdenDto, AvanzarOrdenDto } from './orden-reparacion.js';
 import { OrdenesReparacionPgService } from './ordenes-reparacion.pg.service.js';
 
 // RNF-03: toda la gestión de órdenes es del coordinador (la base de datos lo vuelve a comprobar).
