@@ -428,5 +428,5 @@ Dos workflows en `.github/workflows/`:
 - [x] Modo oscuro con botón en el login y el encabezado (recuerda la elección)
 - [x] Más cuentas de demostración: `db/08_mas_cuentas.sql` (hay que crear los mismos correos en Supabase Authentication)
 - [x] Volver a pasar Lighthouse tras el rediseño y el modo oscuro (accesibilidad 100 en modo claro y oscuro)
-- [ ] Probar la web en un móvil real
+- [x] Probar la web en un móvil real
 - [x] DTO de la API como clases con `class-validator` y `ValidationPipe` global
