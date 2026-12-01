@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validarEntorno } from './entorno.js';
 
 const completo = {
-  DATABASE_URL: 'postgresql://usuario:clave@host:5432/postgres',
+  DATABASE_URL: 'postgresql://usuario@host:5432/postgres',
   SUPABASE_URL: 'https://demo.supabase.co',
   SUPABASE_KEY: 'clave_publishable',
 };
