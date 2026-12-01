@@ -1,12 +1,7 @@
-import { ForbiddenException } from '@nestjs/common';
-import type { Usuario } from '../auth/auth.guard.js';
 import type { DbService } from '../db/db.service.js';
 import { ImpactoController } from './impacto.controller.js';
 import { ImpactoService } from './impacto.service.js';
 
-const coordinacion: Usuario = { id: 5, nombre: 'Coordinación', rol: 'coordinador' };
-const ana: Usuario = { id: 4, nombre: 'Ana Loor', rol: 'solicitante' };
-const carlos: Usuario = { id: 2, nombre: 'Carlos Vaca', rol: 'propietario' };
 
 // Base de datos falsa: solo devuelve las filas que le digamos
 function dbFalsa(rows: unknown[]) {
@@ -38,24 +33,11 @@ describe('ImpactoService: panel de impacto (HU-10)', () => {
   });
 });
 
-describe('ImpactoController: solo el coordinador (RNF-03)', () => {
-  const panel = { prestamosCompletados: 1, reparacionesResueltas: 2, recursosReutilizados: 1 };
-  const crear = () => {
+describe('ImpactoController', () => {
+  it('devuelve el panel que calcula el servicio (el rol lo exige RolesGuard, ver auth/roles.guard.spec.ts)', async () => {
+    const panel = { prestamosCompletados: 1, reparacionesResueltas: 2, recursosReutilizados: 1 };
     const obtener = vi.fn().mockResolvedValue(panel);
-    return { controlador: new ImpactoController({ obtener } as unknown as ImpactoService), obtener };
-  };
-
-  it('el coordinador recibe el panel', async () => {
-    const { controlador } = crear();
-    await expect(controlador.obtener(coordinacion)).resolves.toEqual(panel);
-  });
-
-  it.each([
-    ['solicitante', ana],
-    ['propietario', carlos],
-  ])('el %s recibe 403 y no se consulta la base', (_rol, usuario) => {
-    const { controlador, obtener } = crear();
-    expect(() => controlador.obtener(usuario)).toThrow(ForbiddenException);
-    expect(obtener).not.toHaveBeenCalled();
+    const controlador = new ImpactoController({ obtener } as unknown as ImpactoService);
+    await expect(controlador.obtener()).resolves.toEqual(panel);
   });
 });

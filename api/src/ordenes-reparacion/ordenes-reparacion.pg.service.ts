@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Usuario } from '../auth/auth.guard.js';
 import { traducirErrorDb } from '../db/db-errores.js';
 import { DbService } from '../db/db.service.js';
@@ -22,21 +22,16 @@ const UNIONES_ORDEN = `join averias a on a.id = o.averia_id
 const esIdValido = (valor: unknown): valor is number =>
   typeof valor === 'number' && Number.isInteger(valor) && valor > 0;
 
-// RNF-03: toda la gestión de órdenes es del coordinador (la base de datos lo vuelve a comprobar).
-function exigirCoordinador(usuario: Usuario, mensaje: string): void {
-  if (usuario.rol !== 'coordinador') throw new ForbiddenException([mensaje]);
-}
-
 // HU-08 sobre Postgres (Supabase). Las reglas viven en la base: abrir_orden_reparacion y avanzar_orden,
 // el trigger que impide saltar estados, el historial inmutable y la liberación del recurso al resolver.
 // La API valida lo básico, traduce los errores y deja el usuario que actúa (sale del token).
+// Quién puede entrar lo decide @Roles('coordinador') en el controlador.
 @Injectable()
 export class OrdenesReparacionPgService {
   constructor(@Inject(DbService) private readonly db: DbService) {}
 
   // HU-08 (a): la orden nace "abierta" desde una avería.
   async abrir(datos: AbrirOrdenDto | undefined, usuario: Usuario): Promise<OrdenReparacion> {
-    exigirCoordinador(usuario, 'Solo el coordinador puede abrir órdenes de reparación.');
     const averiaId = datos?.averiaId;
     if (!esIdValido(averiaId)) throw new BadRequestException(['Indica la avería de la que nace la orden.']);
 
@@ -58,7 +53,6 @@ export class OrdenesReparacionPgService {
   // HU-08 (b), (c) y (d): avanza el estado. El trigger de la base rechaza los saltos
   // (abierta → resuelta), al resolver deja el recurso "disponible" y anota quién y cuándo en el historial.
   async avanzar(id: number, datos: AvanzarOrdenDto | undefined, usuario: Usuario): Promise<OrdenReparacion> {
-    exigirCoordinador(usuario, 'Solo el coordinador puede cambiar el estado de una orden.');
     if (!esIdValido(id)) throw new BadRequestException(['Indica una orden válida.']);
     const estado = datos?.estado;
     if (!esEstadoOrden(estado)) {
@@ -81,8 +75,7 @@ export class OrdenesReparacionPgService {
   }
 
   // Órdenes en curso primero y, dentro de cada grupo, las más recientes.
-  async listar(usuario: Usuario): Promise<OrdenReparacion[]> {
-    exigirCoordinador(usuario, 'Solo el coordinador puede consultar las órdenes de reparación.');
+  async listar(_usuario: Usuario): Promise<OrdenReparacion[]> {
     try {
       const { rows } = await this.db.query<OrdenReparacion>(
         `select ${COLUMNAS_ORDEN}
@@ -96,8 +89,7 @@ export class OrdenesReparacionPgService {
   }
 
   // Averías que todavía no tienen orden (una avería solo puede tener una).
-  async listarAveriasSinOrden(usuario: Usuario): Promise<AveriaSinOrden[]> {
-    exigirCoordinador(usuario, 'Solo el coordinador puede consultar las averías por atender.');
+  async listarAveriasSinOrden(_usuario: Usuario): Promise<AveriaSinOrden[]> {
     try {
       const { rows } = await this.db.query<AveriaSinOrden>(
         `select a.id, a.recurso_id as "recursoId", r.nombre as "recursoNombre",
@@ -114,8 +106,7 @@ export class OrdenesReparacionPgService {
   }
 
   // HU-08 (d): historial de una orden con el estado anterior y nuevo, quién lo cambió y cuándo.
-  async historial(id: number, usuario: Usuario): Promise<CambioEstadoOrden[]> {
-    exigirCoordinador(usuario, 'Solo el coordinador puede consultar el historial de una orden.');
+  async historial(id: number, _usuario: Usuario): Promise<CambioEstadoOrden[]> {
     if (!esIdValido(id)) throw new BadRequestException(['Indica una orden válida.']);
 
     let filas: CambioEstadoOrden[];

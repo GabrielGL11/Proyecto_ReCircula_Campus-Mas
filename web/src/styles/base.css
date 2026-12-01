@@ -1,0 +1,53 @@
+/* Base: página, tipografía y campos de formulario. */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font: 16px/1.5 var(--sans);
+  color: var(--texto);
+  background: var(--fondo-pagina);
+}
+
+#root {
+  min-height: 100svh;
+  max-width: 960px;
+  margin: 0 auto;
+  background: var(--fondo);
+  border-inline: 1px solid var(--borde);
+}
+
+h1, h2, h3 { color: var(--texto-fuerte); margin: 0; }
+
+p { margin: 0; }
+
+label {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--texto-fuerte);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+input, select, textarea {
+  width: 100%;
+  min-height: var(--alto-control);
+  padding: 0.5rem 0.7rem;
+  font: inherit; /* 16 px: evita el zoom automático de iOS al enfocar un campo */
+  color: var(--texto-fuerte);
+  background: #fff;
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio);
+}
+textarea { resize: vertical; }
+option { background: #fff; color: var(--texto-fuerte); }
+::placeholder { color: #5b6776; opacity: 1; } /* 5,76:1 sobre blanco */
+[aria-invalid='true'] { border-color: var(--error); }
+
+:is(input, select, textarea, button):focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 2px;
+}
+
+.campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--espacio); }

@@ -1,0 +1,33 @@
+/* Variables de diseño: todo color, tamaño y radio sale de aquí. Cambiar un valor cambia toda la aplicación. */
+:root {
+  color-scheme: light;
+
+  /* Color */
+  --texto: #3f4b5b;
+  --texto-fuerte: #14263f;
+  --fondo: #ffffff;
+  --fondo-pagina: #eef1f5;
+  --superficie: #f4f6f9;
+  --borde: #c9d1dc;
+  --borde-campo: #738090;
+  --primario: #1f3a5f;
+  --primario-hover: #16294a;
+  --error: #a4262c;
+  --error-fondo: #fdf3f3;
+  --error-borde: #e3b5b7;
+  --error-texto: #7a1c20;
+  --ok: #2e7d4f;
+  --ok-fondo: #f1f8f4;
+  --ok-borde: #b7d9c4;
+  --ok-texto: #1d5a37;
+
+  /* Tipografía */
+  --serif: Georgia, 'Times New Roman', serif;
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  /* Forma y espacio */
+  --radio: 6px;
+  --alto-control: 2.5rem; /* botones y campos miden lo mismo */
+  --alto-tactil: 2.75rem; /* mínimo cómodo para el dedo en el móvil */
+  --espacio: 1rem;
+}

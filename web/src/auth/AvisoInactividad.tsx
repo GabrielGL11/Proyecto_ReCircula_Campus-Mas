@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
+import Boton from '../components/Boton';
 import { useSesion } from './sesion';
+import './AvisoInactividad.css';
 
 // Aviso modal: la sesión está por cerrarse por inactividad. Hay que pulsar el botón para seguir.
 export default function AvisoInactividad() {
@@ -20,12 +22,12 @@ export default function AvisoInactividad() {
           Por seguridad, tu sesión se cerrará en <strong>{segundosParaCerrar} s</strong> por inactividad.
         </p>
         <div className="acciones">
-          <button ref={boton} type="button" onClick={seguirConectado}>
+          <Boton ref={boton} onClick={seguirConectado}>
             Seguir conectado
-          </button>
-          <button type="button" className="secundario" onClick={() => void cerrarSesion()}>
+          </Boton>
+          <Boton variante="secundario" onClick={() => void cerrarSesion()}>
             Cerrar sesión
-          </button>
+          </Boton>
         </div>
       </div>
     </div>

@@ -1,0 +1,124 @@
+/* Componentes reutilizables: botón, mensajes, etiquetas de estado y listas de filas. */
+
+/* ---------- Botón (components/Boton.tsx) ---------- */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--alto-control);
+  padding: 0 1rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  border: 1px solid var(--primario);
+  border-radius: var(--radio);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.boton-primario { background: var(--primario); color: #fff; }
+.boton-primario:hover:not(:disabled) { background: var(--primario-hover); }
+.boton-secundario { background: #fff; color: var(--primario); }
+.boton-secundario:hover:not(:disabled) { background: var(--superficie); }
+.boton:disabled { opacity: 0.55; cursor: not-allowed; }
+.boton-bloque { width: 100%; }
+
+/* ---------- Mensajes ---------- */
+.mensaje {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid;
+  border-left-width: 4px;
+  border-radius: var(--radio);
+}
+.mensaje ul { margin: 6px 0 0; padding-left: 20px; }
+.mensaje p + .boton { margin-top: 8px; }
+.mensaje.error { background: var(--error-fondo); color: var(--error-texto); border-color: var(--error-borde); border-left-color: var(--error); }
+.mensaje.ok { background: var(--ok-fondo); color: var(--ok-texto); border-color: var(--ok-borde); border-left-color: var(--ok); }
+
+.vacio {
+  padding: 18px;
+  font-style: italic;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+.actualizando { margin: 0 0 8px; font-size: 0.85rem; }
+
+/* ---------- Etiquetas de estado: píldoras sin relieve, distintas de los botones ---------- */
+.estado {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid;
+  border-radius: 999px;
+}
+.estado.disponible, .estado.confirmada, .estado.resuelta { background: var(--ok-fondo); color: var(--ok-texto); border-color: var(--ok-borde); }
+.estado.averiado, .estado.rechazada { background: var(--error-fondo); color: var(--error-texto); border-color: var(--error-borde); }
+.estado.pendiente, .estado.abierta { background: #fff8e6; color: #7a5200; border-color: #e6cf8f; }
+.estado.en_reparacion, .estado.promovida { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+.estado.en_espera, .estado.en_espera_mantenimiento, .estado.retirado { background: #f3f0ff; color: #5b21b6; border-color: #ddd6fe; }
+.estado.devuelta, .estado.cancelada { background: var(--superficie); color: var(--texto); border-color: var(--borde); }
+
+/* ---------- Lista de filas (components/Lista.tsx) ---------- */
+.lista { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borde); border-radius: var(--radio); }
+.lista-item { padding: 12px 16px; border-bottom: 1px solid var(--borde); }
+.lista-item:last-child { border-bottom: 0; }
+.lista-item:nth-child(even) { background: var(--superficie); }
+
+.fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.fila-texto { flex: 1 1 14rem; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fila-titulo { font-weight: 600; color: var(--texto-fuerte); overflow-wrap: anywhere; }
+.fila-detalle { font-size: 0.85rem; color: var(--texto); overflow-wrap: anywhere; }
+.fila-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.fila-acciones .boton { min-width: 8.5rem; }
+
+/* ---------- Formularios que se despliegan bajo una fila ---------- */
+.subformulario {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 14px;
+  align-items: end;
+  margin-top: 12px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+.subformulario-espera { background: #fbfbfe; border-color: #dcd7fe; }
+.subformulario .campo { margin-bottom: 0; }
+.subformulario .campo-ancho,
+.subformulario .acciones,
+.subformulario .mensaje { grid-column: 1 / -1; }
+.subformulario .mensaje { margin: 0; }
+
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.historial {
+  margin-top: 10px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+.historial ol { margin: 0; padding-left: 20px; }
+.historial .mensaje { margin: 0; }
+
+/* ---------- Móvil ---------- */
+@media (max-width: 640px) {
+  .boton { min-height: var(--alto-tactil); white-space: normal; }
+  input, select, textarea { min-height: var(--alto-tactil); }
+  .lista-item { padding: 12px; }
+  /* Los botones pasan a una línea propia y se reparten el ancho: todos del mismo tamaño. */
+  .fila-acciones { width: 100%; margin-left: 0; }
+  .fila-acciones .boton { flex: 1 1 8rem; min-width: 0; }
+  .acciones .boton { flex: 1 1 8rem; }
+}

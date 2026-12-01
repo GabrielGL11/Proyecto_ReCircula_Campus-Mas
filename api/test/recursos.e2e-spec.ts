@@ -20,7 +20,8 @@ describe('Recursos (e2e)', () => {
     listarParaMantenimiento.mockReset();
     cambiarMantenimiento.mockReset();
     const memoria = new RecursosService();
-    const usuarioFalso = { id: 1, nombre: 'Carlos Vaca', rol: 'propietario' };
+    // Coordinador: puede publicar y entrar a las rutas de mantenimiento (RolesGuard).
+    const usuarioFalso = { id: 1, nombre: 'Coordinación', rol: 'coordinador' };
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],

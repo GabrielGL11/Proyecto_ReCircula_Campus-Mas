@@ -11,7 +11,8 @@ export interface FiltrosRecursos {
 
 @Injectable()
 export class RecursosService {
-  // En memoria por ahora; luego se reemplaza por un repositorio TypeORM.
+  // Versión en memoria: la API real usa RecursosPgService (PostgreSQL de Supabase, sin TypeORM).
+  // Se conserva como base de las pruebas unitarias de las reglas de HU-01/HU-02.
   private recursos: Recurso[] = [];
   private siguienteId = 1;
   // Fechas ocupadas por préstamos confirmados. HU-04 las registrará al aprobar.
