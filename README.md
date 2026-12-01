@@ -8,7 +8,7 @@ Proyecto de Modelado Ágil de Software (IS-505, 2026-2, Paralelo B), Software 5�
 
 | Carpeta | Contenido | Estado |
 |---|---|---|
-| `db/` | Base de datos en Supabase (PostgreSQL): esquema, reglas de negocio, permisos, datos de demo y pruebas | Esquema completo; la API usa hoy HU-01 a HU-08, HU-10 y HU-11 |
+| `db/` | Base de datos en Supabase (PostgreSQL): esquema, reglas de negocio, permisos, datos de demo (con `08_mas_cuentas.sql` para más cuentas) y pruebas | Esquema completo; la API usa hoy HU-01 a HU-08, HU-10 y HU-11 |
 | `api/` | Backend: NestJS (ESM) + Vitest. Valida el login de Supabase, aplica los roles con `@Roles` y consulta la base con SQL ([`api/README.md`](api/README.md)) | Recursos (HU-01, HU-02 y HU-06), solicitudes (HU-03, HU-04 y HU-05) lista de espera (HU-07) órdenes de reparación (HU-08), panel de impacto (HU-10) y mantenimiento de recursos (HU-11) sobre la base de datos. Se empaqueta con el `Dockerfile` y corre en AWS Lambda ([`docs/DEPLOY-API-AWS.md`](docs/DEPLOY-API-AWS.md)) |
 | `web/` | Frontend: Vite + React + TypeScript, dividido en componentes, hooks y una carpeta por función. Login con Supabase Auth y pantallas según el rol, con diseño adaptable al móvil ([`web/README.md`](web/README.md)) | HU-01 a HU-08, HU-10 y HU-11 con sesión iniciada |
 | `.github/workflows/` | Integración continua y despliegue de la web en AWS (GitHub Actions) | `ci.yml` y `deploy.yml`; configuración en [`docs/DEPLOY-AWS.md`](docs/DEPLOY-AWS.md) |
@@ -35,7 +35,7 @@ Una CloudFront Function quita el prefijo `/api` (igual que el proxy de Vite) y o
 
 - **Base de datos:** las reglas de negocio viven en la base (no se pueden saltar desde la API): fechas válidas, un recurso averiado no se presta, dos préstamos confirmados no se superponen, estados de las solicitudes, lista de espera con promoción automática al devolver y permisos por fila (RLS). Detalle en [`db/README.md`](db/README.md).
 - **API:** el usuario sale del token de Supabase, nunca del body de la petición. `AuthGuard` valida el token y `RolesGuard` (con `@Roles`) aplica el rol; un filtro global traduce los errores de la base a respuestas 400, 403, 404 o 409 con mensajes en español, y un interceptor global registra cada petición. Las variables de entorno se validan al arrancar.
-- **Web:** guarda la sesión de Supabase, manda el token en cada petición y muestra a cada persona solo lo que corresponde a su rol. Cierra la sesión sola tras 15 minutos sin actividad (con aviso un minuto antes). Cada función es un componente en `web/src/features/`, y todos los botones, etiquetas y mensajes salen de los mismos componentes para verse iguales en escritorio y móvil.
+- **Web:** guarda la sesión de Supabase, manda el token en cada petición y muestra a cada persona solo lo que corresponde a su rol. Cierra la sesión sola tras 15 minutos sin actividad (con aviso un minuto antes). Cada función es un componente en `web/src/features/`, y todos los botones, etiquetas y mensajes salen de los mismos componentes para verse iguales en escritorio y móvil. Tiene modo claro y oscuro (botón en el login y en el encabezado) que recuerda la elección.
 
 ## Roles y qué ve cada uno
 
@@ -55,9 +55,9 @@ Ocultar una pantalla en la web es solo comodidad: la regla de verdad está en la
 api/src/  main.ts · app.module.ts · config/ · common/ (filtro, interceptor, seguridad)
           auth/ (AuthGuard, RolesGuard, @Roles) · db/ · recursos/ · solicitudes/
           lista-espera/ · ordenes-reparacion/ · impacto/
-web/src/  App.tsx (arma la página) · components/ (Boton, Lista, Mensajes, Carga, Seccion)
+web/src/  App.tsx (arma la página) · components/ (Boton, BotonTema, Lista, Mensajes, Carga, Seccion)
           features/ (impacto, recursos, solicitudes, espera, mantenimiento, ordenes)
-          hooks/ (useDatos, useAccion, refresco, useUsuario) · utils/ · styles/ · auth/
+          hooks/ (useDatos, useAccion, refresco, useUsuario, useTema) · utils/ (formato, permisos, tema) · styles/ · auth/
 ```
 
 El detalle, cómo se reparte el estado en la web y la guía de botones y diseño están en [`web/README.md`](web/README.md); el recorrido de una petición y las diferencias con el curso de NestJS, en [`api/README.md`](api/README.md).
@@ -78,6 +78,9 @@ En el **SQL Editor** de Supabase, cada archivo en una consulta nueva y en este o
 2. `db/02_supabase_adapter.sql`
 3. `db/03_seed_demo.sql` (datos ficticios, opcional)
 4. `db/04_tests.sql` (pruebas de las reglas, opcional)
+5. `db/08_mas_cuentas.sql` (más cuentas de demostración, opcional; después hay que crear esos mismos correos en Authentication → Users con *Auto Confirm User*, y guardar sus contraseñas fuera del repositorio)
+
+Si tu base ya existe, ejecuta solo lo que falte (`db/05` a `db/07` están descritos en [`db/README.md`](db/README.md)).
 
 ### 2. Variables de entorno
 
@@ -359,7 +362,7 @@ Lista de pull requests: <https://github.com/GabrielGL11/Proyecto_ReCircula_Campu
 
 | ID | Requisito | Estado |
 |---|---|---|
-| RNF-01 | Accesibilidad básica: etiquetas visibles, contraste 4,5:1 y manejo por teclado | Formularios con etiquetas y alertas (`role="alert"`). Lighthouse (22/11/2026): login 100 y, con sesión de coordinación, 22/22 comprobaciones de accesibilidad superadas. Prueba con teclado: orden lógico, foco visible y «Aprobar» (HU-04) activable con Tab + Enter |
+| RNF-01 | Accesibilidad básica: etiquetas visibles, contraste 4,5:1 y manejo por teclado | Formularios con etiquetas y alertas (`role="alert"`). Lighthouse (22/11/2026): login 100 y, con sesión de coordinación, 22/22 comprobaciones de accesibilidad superadas. Tras el rediseño (01/12/2026, escritorio, sesión de coordinación): accesibilidad 100 en modo claro y 100 en modo oscuro. Prueba con teclado: orden lógico, foco visible y «Aprobar» (HU-04) activable con Tab + Enter |
 | RNF-02 | Errores comprensibles que conservan lo escrito | Pruebas de casos negativos de HU-03 (fechas, recurso averiado, recurso inexistente), de HU-06 (descripción vacía o inválida) y de HU-07 (recurso libre y anotación duplicada con mensaje claro) y de HU-08 (estado fuera del orden o salto de estados, orden duplicada); formularios que no borran lo escrito |
 | RNF-03 | Control de acceso por rol | Roles aplicados en la API y en la base de datos; pruebas de que un rol no autorizado recibe 403 |
 
@@ -422,5 +425,8 @@ Dos workflows en `.github/workflows/`:
 - [x] Endurecimiento de la API: cabeceras, límite de peticiones, ids validados, caché del guard y tiempos límite en la base
 - [x] API alineada con el curso de NestJS: validación de variables de entorno, filtro de excepciones e interceptor de registro conectados de forma global, y roles con `@Roles` + `RolesGuard`
 - [x] Web reorganizada en componentes, hooks y una carpeta por función (`features/`); botones, etiquetas y mensajes unificados; diseño adaptable al móvil
-- [ ] Probar la web en un móvil real y volver a pasar Lighthouse tras el rediseño
-- [ ] Pasar los DTO de la API a clases con `class-validator` (requiere `npm install`)
+- [x] Modo oscuro con botón en el login y el encabezado (recuerda la elección)
+- [x] Más cuentas de demostración: `db/08_mas_cuentas.sql` (hay que crear los mismos correos en Supabase Authentication)
+- [x] Volver a pasar Lighthouse tras el rediseño y el modo oscuro (accesibilidad 100 en modo claro y oscuro)
+- [ ] Probar la web en un móvil real
+- [x] DTO de la API como clases con `class-validator` y `ValidationPipe` global

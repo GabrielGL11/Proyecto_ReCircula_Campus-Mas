@@ -4,7 +4,7 @@ import { AuthGuard, type Usuario } from '../auth/auth.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import { UsuarioActual } from '../auth/usuario.decorator.js';
-import type { CrearRecursoDto, ReportarAveriaDto } from './recurso.js';
+import { CrearRecursoDto, ReportarAveriaDto } from './recurso.js';
 import { RecursosPgService } from './recursos.pg.service.js';
 
 @Controller('recursos')

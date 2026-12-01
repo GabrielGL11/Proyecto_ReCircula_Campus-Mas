@@ -1,3 +1,5 @@
+import { IsInt, IsString, ValidateIf } from 'class-validator';
+
 import type { Rango } from '../recursos/rango.js';
 
 // Ciclo de vida de la solicitud (coincide con la tabla solicitudes de la base):
@@ -15,8 +17,16 @@ export interface Solicitud {
 }
 
 // El solicitante NO viaja en el body: sale del token (RNF-03).
-export interface CrearSolicitudDto {
+export class CrearSolicitudDto {
+  @ValidateIf((o: CrearSolicitudDto) => o.recursoId !== undefined && o.recursoId !== null)
+  @IsInt({ message: 'Elige el recurso que quieres solicitar.' })
   recursoId?: number;
+
+  @ValidateIf((o: CrearSolicitudDto) => o.inicio !== undefined && o.inicio !== null && o.inicio !== '')
+  @IsString({ message: 'La fecha de inicio no es válida (usa AAAA-MM-DD).' })
   inicio?: string;
+
+  @ValidateIf((o: CrearSolicitudDto) => o.fin !== undefined && o.fin !== null && o.fin !== '')
+  @IsString({ message: 'La fecha de fin no es válida (usa AAAA-MM-DD).' })
   fin?: string;
 }

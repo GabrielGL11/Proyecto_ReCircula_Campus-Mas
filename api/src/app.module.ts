@@ -1,5 +1,5 @@
-import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { Module, ValidationPipe } from '@nestjs/common';
+import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -32,6 +32,9 @@ import { ImpactoModule } from './impacto/impacto.module.js';
     // Semana 11: componentes transversales globales (antes existían pero no estaban conectados).
     { provide: APP_FILTER, useClass: ExcepcionesFilter },
     { provide: APP_INTERCEPTOR, useClass: RegistroInterceptor },
+    // Semana 3: valida los DTO (clases con class-validator). `whitelist` descarta los campos que no están
+    // declarados (por ejemplo, un `propietarioId` en el body) y `stopAtFirstError` da un mensaje por campo.
+    { provide: APP_PIPE, useValue: new ValidationPipe({ whitelist: true, stopAtFirstError: true }) },
   ],
 })
 export class AppModule {}
