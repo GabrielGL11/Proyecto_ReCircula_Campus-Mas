@@ -17,6 +17,7 @@ Se ejecutan en el **SQL Editor** de Supabase, cada uno en una consulta nueva (bo
 | 5 | `05_security_hardening.sql` | Endurece la seguridad (vistas con `security_invoker`, `search_path` de las funciones) |
 | 6 | `06_mantenimiento.sql` | Solo para instalaciones anteriores a la HU-11 (el `01` ya lo incluye) |
 | 7 | `07_correcciones.sql` | Solo para instalaciones anteriores a esta corrección (el `01` ya la incluye): no retirar recursos averiados y promover la lista de espera al reparar o reincorporar |
+| 8 | `08_mas_cuentas.sql` | Opcional: 6 cuentas ficticias más (1 coordinador, 2 propietarios y 3 solicitantes). Cada correo también debe crearse en Supabase → Authentication → Users |
 
 Para una instalación existente, ejecuta `06_mantenimiento.sql` antes de desplegar la API de la HU-11 y después `07_correcciones.sql`. El esquema `01_schema.sql` ya incluye estos cambios para instalaciones nuevas.
 

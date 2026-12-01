@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import Boton from '../components/Boton';
+import BotonTema from '../components/BotonTema';
 import { supabase } from '../supabase';
 import { useSesion } from './sesion';
 import './Login.css';
@@ -99,6 +100,9 @@ export default function Login() {
 
   return (
     <main className="login">
+      <div className="login-tema">
+        <BotonTema />
+      </div>
       <h1>ReCircula Campus</h1>
       <form onSubmit={entrar} noValidate aria-describedby={error ? 'error-login' : undefined}>
         <h2>Iniciar sesión</h2>

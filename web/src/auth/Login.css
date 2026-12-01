@@ -1,10 +1,11 @@
 /* Pantalla de inicio de sesión. Los colores y los botones vienen del diseño común (styles/ y components/Boton). */
-.login { max-width: 22rem; margin: 3rem auto; padding: 0 1rem; color: var(--texto-fuerte); }
+.login { max-width: 22rem; margin: 0 auto; padding: 3rem 1rem; color: var(--texto-fuerte); }
+.login-tema { display: flex; justify-content: flex-end; margin-bottom: 0.75rem; }
 .login h1 { margin: 0 0 1rem; font-family: var(--serif); font-size: 2rem; line-height: 1.2; text-align: center; }
 .login h2 { margin: 0 0 0.25rem; font-family: var(--serif); font-size: 1.25rem; }
-.login form { display: grid; gap: 0.5rem; padding: 1.25rem; background: #fff; border: 1px solid var(--borde-campo); border-radius: var(--radio); }
+.login form { display: grid; gap: 0.5rem; padding: 1.25rem; background: var(--fondo); border: 1px solid var(--borde-campo); border-radius: var(--radio); }
 .login .boton-bloque { margin-top: 0.5rem; }
 .login-clave { display: flex; gap: 0.5rem; }
 .login-clave input { flex: 1; min-width: 0; }
 .login-error { margin: 0; font-weight: 600; color: var(--error); }
-.login-aviso { margin: 0; font-weight: 600; color: #7a4b00; }
+.login-aviso { margin: 0; font-weight: 600; color: var(--aviso-texto); }

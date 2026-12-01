@@ -1,5 +1,5 @@
 /* Aviso de cierre de sesión por inactividad */
 .aviso-fondo { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 1rem; background: rgba(0, 0, 0, 0.55); }
-.aviso-inactividad { width: 100%; max-width: 24rem; padding: 1.25rem; color: var(--texto-fuerte); background: #fff; border: 1px solid var(--borde-campo); border-radius: var(--radio); }
+.aviso-inactividad { width: 100%; max-width: 24rem; padding: 1.25rem; color: var(--texto-fuerte); background: var(--fondo); border: 1px solid var(--borde-campo); border-radius: var(--radio); }
 .aviso-inactividad h2 { margin: 0 0 0.5rem; }
 .aviso-inactividad .acciones { margin-top: 1rem; }
