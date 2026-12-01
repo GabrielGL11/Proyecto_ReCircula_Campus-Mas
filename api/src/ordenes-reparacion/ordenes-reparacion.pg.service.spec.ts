@@ -1,11 +1,9 @@
-import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import type { Usuario } from '../auth/auth.guard.js';
 import type { DbService } from '../db/db.service.js';
 import { OrdenesReparacionPgService } from './ordenes-reparacion.pg.service.js';
 
 const coordinacion: Usuario = { id: 3, nombre: 'Coordinación', rol: 'coordinador' };
-const carlos: Usuario = { id: 2, nombre: 'Carlos Vaca', rol: 'propietario' };
-const ana: Usuario = { id: 4, nombre: 'Ana Loor', rol: 'solicitante' };
 
 function crearDbFalsa() {
   const fila = {
@@ -39,14 +37,6 @@ describe('OrdenesReparacionPgService (HU-08)', () => {
       expect(comoActor).toHaveBeenCalledWith(coordinacion.id, expect.any(Function));
       expect(clienteQuery.mock.calls[0][0]).toContain('abrir_orden_reparacion($1::bigint)');
       expect(clienteQuery.mock.calls[0][1]).toEqual([5]);
-    });
-
-    it.each([carlos, ana])('rechaza abrir una orden a quien no es coordinador (%o)', async (usuario) => {
-      const { db, comoActor } = crearDbFalsa();
-      const servicio = new OrdenesReparacionPgService(db);
-
-      await expect(servicio.abrir({ averiaId: 5 }, usuario)).rejects.toThrow(ForbiddenException);
-      expect(comoActor).not.toHaveBeenCalled();
     });
 
     it.each([undefined, null, 0, -1, 1.5, '5'])('rechaza una avería inválida (%o)', async (averiaId) => {
@@ -136,14 +126,6 @@ describe('OrdenesReparacionPgService (HU-08)', () => {
       expect(comoActor).not.toHaveBeenCalled();
     });
 
-    it.each([carlos, ana])('rechaza cambiar el estado a quien no es coordinador (%o)', async (usuario) => {
-      const { db, comoActor } = crearDbFalsa();
-      const servicio = new OrdenesReparacionPgService(db);
-
-      await expect(servicio.avanzar(20, { estado: 'en_reparacion' }, usuario)).rejects.toThrow(ForbiddenException);
-      expect(comoActor).not.toHaveBeenCalled();
-    });
-
     it('responde 404 si la orden no existe', async () => {
       const { db, comoActor } = crearDbFalsa();
       comoActor.mockRejectedValue({ code: 'P0002', message: 'La orden 99 no existe' });
@@ -205,16 +187,6 @@ describe('OrdenesReparacionPgService (HU-08)', () => {
       const averia = { id: 6, recursoId: 9, recursoNombre: 'Probeta', descripcion: 'Rota', reportadaEn: '2026-11-25' };
       query.mockResolvedValue({ rows: [averia] });
       expect(await servicio.listarAveriasSinOrden(coordinacion)).toEqual([averia]);
-    });
-
-    it.each([carlos, ana])('las consultas son solo del coordinador (%o)', async (usuario) => {
-      const { db, query } = crearDbFalsa();
-      const servicio = new OrdenesReparacionPgService(db);
-
-      await expect(servicio.listar(usuario)).rejects.toThrow(ForbiddenException);
-      await expect(servicio.listarAveriasSinOrden(usuario)).rejects.toThrow(ForbiddenException);
-      await expect(servicio.historial(20, usuario)).rejects.toThrow(ForbiddenException);
-      expect(query).not.toHaveBeenCalled();
     });
 
     it('rechaza consultar el historial de una orden inválida', async () => {

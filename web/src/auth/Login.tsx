@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import Boton from '../components/Boton';
 import { supabase } from '../supabase';
 import { useSesion } from './sesion';
 import './Login.css';
@@ -133,15 +134,14 @@ export default function Login() {
             aria-invalid={error ? true : undefined}
             aria-describedby={mayusculas ? 'aviso-mayusculas' : undefined}
           />
-          <button
-            type="button"
-            className="login-ver"
+          <Boton
+            variante="secundario"
             onClick={() => setVerClave((v) => !v)}
             aria-pressed={verClave}
             aria-controls="login-clave"
           >
             {verClave ? 'Ocultar' : 'Mostrar'}
-          </button>
+          </Boton>
         </div>
 
         {mayusculas && (
@@ -162,9 +162,9 @@ export default function Login() {
           </p>
         )}
 
-        <button type="submit" disabled={enviando || segundosEspera > 0}>
+        <Boton type="submit" className="boton-bloque" disabled={enviando || segundosEspera > 0}>
           {enviando ? 'Entrando…' : segundosEspera > 0 ? `Espera ${segundosEspera} s` : 'Entrar'}
-        </button>
+        </Boton>
       </form>
     </main>
   );

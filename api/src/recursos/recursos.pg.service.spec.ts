@@ -1,10 +1,9 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import type { Usuario } from '../auth/auth.guard.js';
 import type { DbService } from '../db/db.service.js';
 import { RecursosPgService } from './recursos.pg.service.js';
 
 const carlos: Usuario = { id: 2, nombre: 'Carlos Vaca', rol: 'propietario' };
-const ana: Usuario = { id: 4, nombre: 'Ana Loor', rol: 'solicitante' };
 
 // Base de datos falsa: comprobamos qué SQL y qué parámetros manda el servicio.
 function crearDbFalsa() {
@@ -41,14 +40,6 @@ describe('RecursosPgService: publicar (HU-01)', () => {
     await expect(service.crear({ categoria: 'cable' }, carlos)).rejects.toThrow(BadRequestException);
     await expect(service.crear({ nombre: 'HDMI' }, carlos)).rejects.toThrow(BadRequestException);
     await expect(service.crear(undefined, carlos)).rejects.toThrow(BadRequestException);
-    expect(comoActor).not.toHaveBeenCalled();
-  });
-
-  it('un solicitante no puede publicar recursos', async () => {
-    const { db, comoActor } = crearDbFalsa();
-    await expect(
-      new RecursosPgService(db).crear({ nombre: 'Casio', categoria: 'calculadora' }, ana),
-    ).rejects.toThrow(ForbiddenException);
     expect(comoActor).not.toHaveBeenCalled();
   });
 
@@ -96,17 +87,6 @@ describe('RecursosPgService: consultar disponibilidad (HU-02)', () => {
 
 describe('RecursosPgService: mantenimiento (HU-11)', () => {
   const coordinador: Usuario = { id: 1, nombre: 'Coordinador', rol: 'coordinador' };
-
-  it('reserva la consulta y ambas acciones al coordinador', async () => {
-    const { db, query, comoActor } = crearDbFalsa();
-    const service = new RecursosPgService(db);
-
-    await expect(service.listarParaMantenimiento(carlos)).rejects.toThrow(ForbiddenException);
-    await expect(service.cambiarMantenimiento(6, 'retirar', carlos)).rejects.toThrow(ForbiddenException);
-    await expect(service.cambiarMantenimiento(6, 'reincorporar', ana)).rejects.toThrow(ForbiddenException);
-    expect(query).not.toHaveBeenCalled();
-    expect(comoActor).not.toHaveBeenCalled();
-  });
 
   it.each([
     ['retirar', 'retirado'],

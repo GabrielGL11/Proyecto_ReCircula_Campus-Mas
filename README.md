@@ -9,8 +9,8 @@ Proyecto de Modelado Ágil de Software (IS-505, 2026-2, Paralelo B), Software 5�
 | Carpeta | Contenido | Estado |
 |---|---|---|
 | `db/` | Base de datos en Supabase (PostgreSQL): esquema, reglas de negocio, permisos, datos de demo y pruebas | Esquema completo; la API usa hoy HU-01 a HU-08, HU-10 y HU-11 |
-| `api/` | Backend: NestJS (ESM) + Vitest. Valida el login de Supabase y consulta la base con SQL | Recursos (HU-01, HU-02 y HU-06), solicitudes (HU-03, HU-04 y HU-05) lista de espera (HU-07) órdenes de reparación (HU-08), panel de impacto (HU-10) y mantenimiento de recursos (HU-11) sobre la base de datos. Se empaqueta con el `Dockerfile` y corre en AWS Lambda ([`docs/DEPLOY-API-AWS.md`](docs/DEPLOY-API-AWS.md)) |
-| `web/` | Frontend: Vite + React + TypeScript. Login con Supabase Auth y pantallas según el rol | HU-01 a HU-08, HU-10 y HU-11 con sesión iniciada |
+| `api/` | Backend: NestJS (ESM) + Vitest. Valida el login de Supabase, aplica los roles con `@Roles` y consulta la base con SQL ([`api/README.md`](api/README.md)) | Recursos (HU-01, HU-02 y HU-06), solicitudes (HU-03, HU-04 y HU-05) lista de espera (HU-07) órdenes de reparación (HU-08), panel de impacto (HU-10) y mantenimiento de recursos (HU-11) sobre la base de datos. Se empaqueta con el `Dockerfile` y corre en AWS Lambda ([`docs/DEPLOY-API-AWS.md`](docs/DEPLOY-API-AWS.md)) |
+| `web/` | Frontend: Vite + React + TypeScript, dividido en componentes, hooks y una carpeta por función. Login con Supabase Auth y pantallas según el rol, con diseño adaptable al móvil ([`web/README.md`](web/README.md)) | HU-01 a HU-08, HU-10 y HU-11 con sesión iniciada |
 | `.github/workflows/` | Integración continua y despliegue de la web en AWS (GitHub Actions) | `ci.yml` y `deploy.yml`; configuración en [`docs/DEPLOY-AWS.md`](docs/DEPLOY-AWS.md) |
 | `scripts/` | Verificación posterior al despliegue y escaneo de secretos | `smoke-test.sh` y `check-secrets.sh` |
 | `docs/` | Guías de despliegue, de la práctica DevOps y de seguridad, y evidencias | [`DEPLOY-AWS.md`](docs/DEPLOY-AWS.md) (web), [`DEPLOY-API-AWS.md`](docs/DEPLOY-API-AWS.md) (API), [`PRACTICA-DEVOPS.md`](docs/PRACTICA-DEVOPS.md), [`SEGURIDAD.md`](docs/SEGURIDAD.md) |
@@ -34,8 +34,8 @@ navegador ──► CloudFront ──/*──────► S3 privado (web est
 Una CloudFront Function quita el prefijo `/api` (igual que el proxy de Vite) y otra devuelve `index.html` para las rutas de la SPA. Los pasos están en [`docs/DEPLOY-API-AWS.md`](docs/DEPLOY-API-AWS.md).
 
 - **Base de datos:** las reglas de negocio viven en la base (no se pueden saltar desde la API): fechas válidas, un recurso averiado no se presta, dos préstamos confirmados no se superponen, estados de las solicitudes, lista de espera con promoción automática al devolver y permisos por fila (RLS). Detalle en [`db/README.md`](db/README.md).
-- **API:** el usuario sale del token de Supabase, nunca del body de la petición. Traduce los errores de la base a respuestas 400, 403, 404 o 409 con mensajes en español.
-- **Web:** guarda la sesión de Supabase, manda el token en cada petición y muestra a cada persona solo lo que corresponde a su rol. Cierra la sesión sola tras 15 minutos sin actividad (con aviso un minuto antes).
+- **API:** el usuario sale del token de Supabase, nunca del body de la petición. `AuthGuard` valida el token y `RolesGuard` (con `@Roles`) aplica el rol; un filtro global traduce los errores de la base a respuestas 400, 403, 404 o 409 con mensajes en español, y un interceptor global registra cada petición. Las variables de entorno se validan al arrancar.
+- **Web:** guarda la sesión de Supabase, manda el token en cada petición y muestra a cada persona solo lo que corresponde a su rol. Cierra la sesión sola tras 15 minutos sin actividad (con aviso un minuto antes). Cada función es un componente en `web/src/features/`, y todos los botones, etiquetas y mensajes salen de los mismos componentes para verse iguales en escritorio y móvil.
 
 ## Roles y qué ve cada uno
 
@@ -47,7 +47,20 @@ Una CloudFront Function quita el prefijo `/api` (igual que el proxy de Vite) y o
 
 El panel de impacto (HU-10), el mantenimiento de recursos (HU-11), la lista de préstamos confirmados y las órdenes de reparación (HU-08) son solo del coordinador.
 
-Ocultar una pantalla en la web es solo comodidad: la regla de verdad está en la API (responde 403) y en la base de datos (RNF-03). HU-06 no se limita por rol: cualquier persona con sesión puede reportar una avería.
+Ocultar una pantalla en la web es solo comodidad: la regla de verdad está en la API (`RolesGuard` responde 403) y en la base de datos (RNF-03). HU-06 no se limita por rol: cualquier persona con sesión puede reportar una avería.
+
+## Organización del código
+
+```text
+api/src/  main.ts · app.module.ts · config/ · common/ (filtro, interceptor, seguridad)
+          auth/ (AuthGuard, RolesGuard, @Roles) · db/ · recursos/ · solicitudes/
+          lista-espera/ · ordenes-reparacion/ · impacto/
+web/src/  App.tsx (arma la página) · components/ (Boton, Lista, Mensajes, Carga, Seccion)
+          features/ (impacto, recursos, solicitudes, espera, mantenimiento, ordenes)
+          hooks/ (useDatos, useAccion, refresco, useUsuario) · utils/ · styles/ · auth/
+```
+
+El detalle, cómo se reparte el estado en la web y la guía de botones y diseño están en [`web/README.md`](web/README.md); el recorrido de una petición y las diferencias con el curso de NestJS, en [`api/README.md`](api/README.md).
 
 ## Requisitos
 
@@ -147,6 +160,7 @@ Todas las rutas piden `Authorization: Bearer <token de Supabase>`. Sin sesión r
 
 - El propietario de un recurso, el solicitante de un préstamo, quien reporta una avería, quien se anota en la lista de espera y quien abre o avanza una orden de reparación salen siempre del token, nunca del body.
 - La web solo usa la clave pública de Supabase.
+- **Roles:** `@Roles(...)` en cada controlador o ruta y un `RolesGuard` que va después de `AuthGuard`; ya no se repite la comprobación dentro de cada servicio. Los permisos se aplican también en la base de datos.
 - Los permisos también se aplican en la base de datos (RLS), no solo en la API.
 - La conexión a la base verifica el certificado de Supabase: si existe la variable `DB_SSL_CA_BASE64` (el CA de Supabase en base64, configurada en Lambda), `db.service.ts` usa `ssl: { ca, rejectUnauthorized: true }`. Sin esa variable (desarrollo local) cifra la conexión sin verificar el certificado, y en producción la API deja un aviso en el registro.
 - **Sesión (web):** cierre automático tras 15 minutos de inactividad (`VITE_INACTIVIDAD_MINUTOS`), con aviso de un minuto y botón «Seguir conectado». La actividad se comparte entre pestañas y el cierre funciona aunque el equipo se suspenda. Si la API responde 401, la web cierra la sesión local.
@@ -228,7 +242,7 @@ Evidencia: pull request #25 (issue #10), rama `feature/hu-07-lista-espera`. Prue
 - (a) Con el recurso libre, la anotación se rechaza («El recurso está libre en esas fechas: solicítelo directamente»). Con «Probeta» ocupada por un préstamo confirmado (10 al 12/12/2026), dos solicitantes se anotan y quedan "En espera"; repetir la anotación se rechaza con el mensaje «Ya estás en la lista de espera de este recurso para esas fechas» (409, traducción del error 23505 en `db-errores.ts`).
 - (b) Al registrar la devolución (coordinación), el primero de la lista pasa a "Promovida a pendiente" con una solicitud en estado pendiente y el segundo sigue "En espera". La solicitud solo queda confirmada cuando el propietario la aprueba.
 
-Respaldo técnico: módulo `lista-espera` en la API con 9 pruebas unitarias (`lista-espera.pg.service.spec.ts`) y 4 pruebas e2e (`lista-espera.e2e-spec.ts`); 93 pruebas unitarias de la API en verde; interfaz web en `App.tsx` con formulario para anotarse desde el catálogo, visualización del estado ("En espera", "Promovida a pendiente", "Cancelada") y cancelación voluntaria; en la base de datos, `anotar_en_lista_espera` valida que el recurso esté ocupado en esas fechas, y `registrar_devolucion` llama a `promover_lista_espera`, que toma a la persona más antigua de la cola y crea su solicitud pendiente; `db/04_tests.sql` cubre los criterios (a) y (b).
+Respaldo técnico: módulo `lista-espera` en la API con 9 pruebas unitarias (`lista-espera.pg.service.spec.ts`) y 4 pruebas e2e (`lista-espera.e2e-spec.ts`); 93 pruebas unitarias de la API en verde; interfaz web (`web/src/features/recursos/` y `features/espera/`) con formulario para anotarse desde el catálogo, visualización del estado ("En espera", "Promovida a pendiente", "Cancelada") y cancelación voluntaria; en la base de datos, `anotar_en_lista_espera` valida que el recurso esté ocupado en esas fechas, y `registrar_devolucion` llama a `promover_lista_espera`, que toma a la persona más antigua de la cola y crea su solicitud pendiente; `db/04_tests.sql` cubre los criterios (a) y (b).
 
 La web no tiene pruebas automáticas, así que el TDD (rojo y verde) se aplicó a la API y la web se verificó a mano.
 
@@ -257,9 +271,9 @@ Evidencia: pull request #26 (issue #11), rama `feature/hu-08-orden-reparacion`. 
 - (c) Mientras la orden está abierta o en reparación, el recurso no aparece en el catálogo; al marcarla como resuelta, «Calculadora de prueba» vuelve al catálogo como "Disponible".
 - (d) El historial de la orden muestra los tres cambios (abierta, abierta → en reparación y en reparación → resuelta) con quién los hizo (Coordinación ReCircula) y la fecha y hora de cada uno.
 
-Pruebas automáticas: `npm test` con 130 pruebas unitarias en verde (31 de órdenes de reparación), `npm run test:e2e` con 28 pruebas en verde (6 de órdenes de reparación) y `npm run build` sin errores; `db/04_tests.sql` ejecutado completo en Supabase.
+Pruebas automáticas: `npm test` con 130 pruebas unitarias en verde (31 de órdenes de reparación), `npm run test:e2e` con 28 pruebas en verde (6 de órdenes de reparación) al cerrar la HU-08. Tras el refactor de roles (`@Roles` + `RolesGuard`, rama `refactor/api-web-ui`): 147 pruebas unitarias en 18 archivos (25 de órdenes de reparación, 7 de `roles.guard.spec.ts`), 31 pruebas e2e en 6 archivos y `npm run build` sin errores en `api/` y `web/` y `npm run build` sin errores; `db/04_tests.sql` ejecutado completo en Supabase.
 
-Respaldo técnico: módulo `ordenes-reparacion` en la API (solo coordinador) con 31 pruebas unitarias (`ordenes-reparacion.pg.service.spec.ts`) y 6 pruebas e2e (`ordenes-reparacion.e2e-spec.ts`); `db-errores.spec.ts` comprueba que abrir una segunda orden para la misma avería responde 409; sección «Órdenes de reparación» en `App.tsx` solo para el coordinador, con las averías por atender, el botón para abrir la orden, un botón por estado (Iniciar reparación, Marcar como resuelta) y el historial de cada orden; en la base de datos, `abrir_orden_reparacion` crea la orden "abierta", el trigger `trg_orden_validar` impide saltar estados, `trg_orden_historial` guarda quién y cuándo (historial inmutable) y deja el recurso "disponible" al resolver; `db/04_tests.sql` cubre los criterios (a), (b), (c) y (d).
+Respaldo técnico: módulo `ordenes-reparacion` en la API (solo coordinador) con 25 pruebas unitarias (`ordenes-reparacion.pg.service.spec.ts`; el rol lo prueba `roles.guard.spec.ts`) y 6 pruebas e2e (`ordenes-reparacion.e2e-spec.ts`); `db-errores.spec.ts` comprueba que abrir una segunda orden para la misma avería responde 409; sección «Órdenes de reparación» (`web/src/features/ordenes/`) solo para el coordinador, con las averías por atender, el botón para abrir la orden, un botón por estado (Iniciar reparación, Marcar como resuelta) y el historial de cada orden; en la base de datos, `abrir_orden_reparacion` crea la orden "abierta", el trigger `trg_orden_validar` impide saltar estados, `trg_orden_historial` guarda quién y cuándo (historial inmutable) y deja el recurso "disponible" al resolver; `db/04_tests.sql` cubre los criterios (a), (b), (c) y (d).
 
 ### HU-10: Panel de impacto
 
@@ -283,9 +297,9 @@ La web muestra, solo al coordinador, el «Panel de impacto» con tres cifras: pr
 
 - (a) La API lee la vista `v_panel_impacto`: cuenta las solicitudes `devuelta`, las órdenes `resuelta` y los recursos distintos con alguna solicitud `devuelta`. `db/04_tests.sql` compara las tres cifras con los registros. En la prueba visual con la cuenta de coordinación, el panel mostró 7 préstamos completados, 5 reparaciones resueltas y 4 recursos reutilizados, que son los datos de ese entorno.
 - (b) Sin datos, la vista devuelve ceros (`count(*)`) y la API devuelve ceros también si no llega ninguna fila (prueba en `impacto.service.spec.ts`).
-- Solo el coordinador: el solicitante y el propietario reciben 403 sin consultar la base (RNF-03).
+- Solo el coordinador: el solicitante y el propietario reciben 403 sin consultar la base (RNF-03). Lo aplica `@Roles('coordinador')` con `RolesGuard`, probado en `auth/roles.guard.spec.ts`.
 
-Archivos: `db/01_schema.sql` (vista), `api/src/impacto/` (módulo, controlador y servicio con `impacto.service.spec.ts`, 5 pruebas), `web/src/api.ts` (`obtenerImpacto`) y `web/src/App.tsx` (panel).
+Archivos: `db/01_schema.sql` (vista), `api/src/impacto/` (módulo, controlador y servicio con `impacto.service.spec.ts`, 3 pruebas), `web/src/api.ts` (`obtenerImpacto`) y `web/src/features/impacto/PanelImpacto.tsx` (panel).
 
 ### HU-11: Retirar recurso por mantenimiento
 
@@ -326,8 +340,8 @@ Cada historia se integra mediante pull request revisado por un compañero del eq
 | HU-05: Registrar devolución | #24 (issue #8) | `npm test` (bloque «registrar devolución (HU-05)» de `solicitudes.pg.service.spec.ts`); `db/04_tests.sql` |
 | HU-06: Reportar avería | #23 (issue #9) | `npm test` (4 pruebas en `recursos.averia.spec.ts`) y `npm run test:e2e` (`recursos.averias.e2e-spec.ts`) |
 | HU-07: Lista de espera | #25 (issue #10) | `npm test` (9 pruebas en `lista-espera.pg.service.spec.ts`) y `npm run test:e2e` (4 pruebas en `lista-espera.e2e-spec.ts`); `db/04_tests.sql` |
-| HU-08: Orden de reparación | #26 (issue #11) | `npm test` (31 pruebas en `ordenes-reparacion.pg.service.spec.ts`) y `npm run test:e2e` (6 pruebas en `ordenes-reparacion.e2e-spec.ts`); `db/04_tests.sql` |
-| HU-10: Panel de impacto | Issue #12 <!-- AGREGAR: número del PR --> | `npm test` (5 pruebas en `impacto.service.spec.ts`); `db/04_tests.sql` |
+| HU-08: Orden de reparación | #26 (issue #11) | `npm test` (25 pruebas en `ordenes-reparacion.pg.service.spec.ts`) y `npm run test:e2e` (6 pruebas en `ordenes-reparacion.e2e-spec.ts`); `db/04_tests.sql` |
+| HU-10: Panel de impacto | Issue #12 <!-- AGREGAR: número del PR --> | `npm test` (3 pruebas en `impacto.service.spec.ts`); `db/04_tests.sql` |
 | HU-11: Retirar recurso por mantenimiento | #28 (issue #13) | `npm test` (`recursos.pg.service.spec.ts`) y `npm run test:e2e` (`recursos.e2e-spec.ts`); `db/04_tests.sql` |
 
 Las tres primeras historias se migraron después a Supabase, con login y vistas por rol, en la rama `feature/integracion-supabase`. Las reglas de la base de datos tienen sus propias pruebas en `db/04_tests.sql`.
@@ -406,3 +420,7 @@ Dos workflows en `.github/workflows/`:
 - [x] Login con contraseña visible a voluntad, avisos y pausa tras intentos fallidos
 - [x] Cierre de sesión por inactividad en la web
 - [x] Endurecimiento de la API: cabeceras, límite de peticiones, ids validados, caché del guard y tiempos límite en la base
+- [x] API alineada con el curso de NestJS: validación de variables de entorno, filtro de excepciones e interceptor de registro conectados de forma global, y roles con `@Roles` + `RolesGuard`
+- [x] Web reorganizada en componentes, hooks y una carpeta por función (`features/`); botones, etiquetas y mensajes unificados; diseño adaptable al móvil
+- [ ] Probar la web en un móvil real y volver a pasar Lighthouse tras el rediseño
+- [ ] Pasar los DTO de la API a clases con `class-validator` (requiere `npm install`)

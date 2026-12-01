@@ -1,124 +1,93 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# ReCircula Campus: API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend de ReCircula Campus: **NestJS 12** (ESM, TypeScript) + **PostgreSQL de Supabase** con el cliente `pg` + **Vitest**.
+Valida el login de Supabase, aplica los permisos por rol y delega las reglas de negocio en la base de datos (`../db/`).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+La lista completa de rutas, roles y respuestas está en el [README de la raíz](../README.md#api).
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+## Cómo ejecutarla
 
 ```bash
-$ npm install
+cd api
+cp .env.example .env     # y rellena los valores (ver tabla)
+npm install
+npm run start:dev        # http://localhost:4200
+npm test                 # pruebas unitarias (la base y Supabase se simulan)
+npm run test:e2e         # pruebas HTTP de los controladores (supertest)
+npm run build            # compilación de producción (dist/)
+npm run lint             # oxlint con reglas de tipos
 ```
 
-## Compile and run the project
+| Variable | Obligatoria | Qué es |
+|---|---|---|
+| `DATABASE_URL` | Sí | Cadena de conexión del *Session pooler* de Supabase |
+| `SUPABASE_URL` | Sí | URL del proyecto (`https://<ref>.supabase.co`) |
+| `SUPABASE_KEY` | Sí | Clave **publishable** (pública) |
+| `PORT` | No | Puerto (por defecto `4200`) |
+| `DB_SSL_CA_BASE64` | En producción | CA de Supabase en base64 para verificar el certificado de la base |
 
-```bash
-# development
-$ npm run start
+Si falta una variable obligatoria **la API no arranca** y el error dice cuál (`src/config/entorno.ts`, conectado con `ConfigModule.forRoot({ validate })`).
 
-# watch mode
-$ npm run start:dev
+## Estructura
 
-# production mode
-$ npm run start:prod
+```text
+src/
+├── main.ts                  # arranque: cabeceras de seguridad, límite de peticiones, tamaño del body
+├── app.module.ts            # módulos + configuración validada + filtro e interceptor globales
+├── config/                  # validación de variables de entorno (Semana 7 del curso)
+├── common/                  # componentes transversales (Semana 11)
+│   ├── excepciones.filter.ts    # TODA respuesta de error sale como { statusCode, message: string[] }
+│   ├── registro.interceptor.ts  # una línea de registro por petición (método, ruta, código, ms, usuario)
+│   ├── seguridad.ts             # cabeceras de seguridad y límite de 120 peticiones/min por IP
+│   └── id-valido.ts             # ParseIntPipe con mensaje en español
+├── auth/                    # autenticación y autorización (Semanas 8 a 10)
+│   ├── auth.guard.ts            # valida el token de Supabase y deja el usuario en req.usuario
+│   ├── roles.decorator.ts       # @Roles('coordinador')
+│   ├── roles.guard.ts           # comprueba el rol pedido por @Roles
+│   └── usuario.decorator.ts     # @UsuarioActual()
+├── db/                      # DbService (pool de pg, transacciones "como actor") y traducción de errores
+├── recursos/                # HU-01, HU-02, HU-06 y HU-11
+├── solicitudes/             # HU-03, HU-04 y HU-05
+├── lista-espera/            # HU-07
+├── ordenes-reparacion/      # HU-08
+└── impacto/                 # HU-10
+test/                        # pruebas e2e por módulo (supertest)
 ```
 
-## Run tests
+Cada módulo sigue la misma forma: `*.module.ts`, `*.controller.ts` (solo HTTP: rutas, `@Roles`, parámetros), `*.pg.service.ts` (validación y SQL), tipos y DTO en un archivo con el nombre del módulo, y sus pruebas `*.spec.ts`.
 
-```bash
-# unit tests
-$ npm run test
+## Qué le pasa a una petición
 
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+```text
+petición ─► cabeceras de seguridad ─► límite de peticiones ─► AuthGuard ─► RolesGuard
+         ─► RegistroInterceptor ─► ParseIntPipe (IdValido) ─► controlador ─► servicio ─► DbService ─► Supabase
+error en cualquier punto ─► ExcepcionesFilter ─► { statusCode, message: string[] }
 ```
 
-## Deployment
+- **`AuthGuard`** comprueba el token y busca al usuario; **`RolesGuard`** lee `@Roles(...)` del controlador o de la ruta y responde 403 si el rol no corresponde. La regla vive en un solo sitio en vez de repetirse dentro de cada servicio. La base de datos vuelve a comprobar los permisos (RLS y funciones), así que son dos capas.
+- **`RegistroInterceptor`** nunca guarda la *query* ni cabeceras, para no dejar fechas filtradas ni el token en los registros.
+- **`ExcepcionesFilter`** traduce los errores crudos de Postgres (`23505` → 409, `23514` → 400…) y oculta el detalle de los errores inesperados (500).
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Diferencias con el curso de NestJS (CourseHub API)
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+El curso usa PostgreSQL con **TypeORM**; este proyecto usa **PostgreSQL de Supabase** y consulta con SQL (`pg`). Por eso:
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+| Tema del curso | Aquí |
+|---|---|
+| Entidades y repositorios de TypeORM (Semanas 4 a 6) | Tablas, funciones y *triggers* en `../db/*.sql`; los servicios `*.pg.service.ts` llaman a esas funciones con SQL parametrizado |
+| `TypeOrmModule.forRootAsync` (Semana 7) | `DbService` crea el `pg.Pool` con `ConfigService`; las variables se validan al arrancar |
+| Registro y login propios con JWT (Semanas 8 y 9) | El login lo hace **Supabase Auth**; `AuthGuard` valida su token |
+| Guards de roles (Semana 10) | `@Roles()` + `RolesGuard` |
+| Filtros, interceptores y arquitectura en capas (Semana 11) | `common/` (filtro e interceptor globales) y controlador → servicio → base |
+| `class-validator` en los DTO (Semana 3) | Validación manual con funciones puras (`validar.ts`) que devuelven todos los errores juntos. **Pendiente:** pasar los DTO a clases con `class-validator` y un `ValidationPipe` global (`npm install class-validator class-transformer`) |
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Pruebas
 
-## Observability
+- **Unitarias (`npm test`)**: servicios con una base falsa (se comprueba el SQL y los parámetros), guards, filtro, interceptor y validaciones.
+- **e2e (`npm run test:e2e`)**: levantan `AppModule` completo, sustituyen `AuthGuard` y el servicio de la base, y prueban rutas, códigos HTTP y que el usuario del token llegue al servicio.
+- No necesitan base de datos ni secretos (`NODE_ENV=test` desactiva la validación de variables).
+- Los decoradores de Nest usan `@Inject(Clase)` explícito porque Vitest (esbuild) no emite metadatos de tipos.
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+## Despliegue
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project:
-
-```bash
-$ npm install @nestjs/observe
-```
-
-Then follow the [setup guide](https://docs.nestjs.com/observability/overview) - it takes a single import and an app key.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Se empaqueta con el `Dockerfile` y corre en AWS Lambda detrás de CloudFront: [`../docs/DEPLOY-API-AWS.md`](../docs/DEPLOY-API-AWS.md).

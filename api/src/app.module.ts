@@ -1,8 +1,12 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
+import { ExcepcionesFilter } from './common/excepciones.filter.js';
+import { RegistroInterceptor } from './common/registro.interceptor.js';
+import { validarEntorno } from './config/entorno.js';
 import { DbModule } from './db/db.module.js';
 import { RecursosModule } from './recursos/recursos.module.js';
 import { SolicitudesModule } from './solicitudes/solicitudes.module.js';
@@ -12,7 +16,8 @@ import { ImpactoModule } from './impacto/impacto.module.js';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    // Semana 7: si falta una variable obligatoria, la API no arranca y dice cuál.
+    ConfigModule.forRoot({ isGlobal: true, validate: validarEntorno }),
     DbModule,
     AuthModule,
     RecursosModule,
@@ -22,6 +27,11 @@ import { ImpactoModule } from './impacto/impacto.module.js';
     ImpactoModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Semana 11: componentes transversales globales (antes existían pero no estaban conectados).
+    { provide: APP_FILTER, useClass: ExcepcionesFilter },
+    { provide: APP_INTERCEPTOR, useClass: RegistroInterceptor },
+  ],
 })
 export class AppModule {}

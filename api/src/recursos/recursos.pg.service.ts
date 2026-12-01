@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { Usuario } from '../auth/auth.guard.js';
 import { traducirErrorDb } from '../db/db-errores.js';
 import { DbService } from '../db/db.service.js';
@@ -8,15 +8,13 @@ import { validarFiltroFechas, validarNombreYCategoria } from './validar.js';
 
 // HU-01 y HU-02 sobre Postgres (Supabase). Las reglas viven en la base (01_schema.sql);
 // aquí solo se valida lo que llega por HTTP y se traducen los errores.
+// Quién puede publicar o gestionar el mantenimiento lo decide @Roles en el controlador.
 @Injectable()
 export class RecursosPgService {
   constructor(@Inject(DbService) private readonly db: DbService) {}
 
   // HU-01: el propietario sale del token, no del body.
   async crear(datos: CrearRecursoDto | undefined, usuario: Usuario): Promise<Recurso> {
-    if (usuario.rol === 'solicitante') {
-      throw new ForbiddenException(['Solo un propietario o el coordinador pueden publicar recursos.']);
-    }
 
     const { nombre, categoria } = datos ?? ({} as CrearRecursoDto);
     const { errores, nombre: nombreLimpio, categoria: categoriaValida } = validarNombreYCategoria(nombre, categoria);
@@ -55,8 +53,7 @@ export class RecursosPgService {
     }
   }
 
-  async listarParaMantenimiento(usuario: Usuario): Promise<Recurso[]> {
-    this.exigirCoordinador(usuario);
+  async listarParaMantenimiento(_usuario: Usuario): Promise<Recurso[]> {
     const { rows } = await this.db.query<Recurso>(
       `select id, nombre, categoria, estado, propietario_id as "propietarioId"
          from recursos order by nombre, id limit 500`,
@@ -69,7 +66,6 @@ export class RecursosPgService {
     accion: 'retirar' | 'reincorporar',
     usuario: Usuario,
   ): Promise<Recurso> {
-    this.exigirCoordinador(usuario);
     if (!Number.isSafeInteger(id) || id <= 0) throw new BadRequestException(['Indica un recurso válido.']);
 
     const funcion = accion === 'retirar' ? 'retirar_recurso' : 'reincorporar_recurso';
@@ -83,12 +79,6 @@ export class RecursosPgService {
       });
     } catch (error) {
       throw traducirErrorDb(error);
-    }
-  }
-
-  private exigirCoordinador(usuario: Usuario): void {
-    if (usuario.rol !== 'coordinador') {
-      throw new ForbiddenException(['Solo el coordinador puede gestionar el mantenimiento.']);
     }
   }
 
