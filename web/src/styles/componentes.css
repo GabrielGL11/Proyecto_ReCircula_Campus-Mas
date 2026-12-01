@@ -18,9 +18,9 @@
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
 }
-.boton-primario { background: var(--primario); color: #fff; }
+.boton-primario { background: var(--primario); color: var(--sobre-primario); }
 .boton-primario:hover:not(:disabled) { background: var(--primario-hover); }
-.boton-secundario { background: #fff; color: var(--primario); }
+.boton-secundario { background: var(--fondo); color: var(--primario); }
 .boton-secundario:hover:not(:disabled) { background: var(--superficie); }
 .boton:disabled { opacity: 0.55; cursor: not-allowed; }
 .boton-bloque { width: 100%; }
@@ -62,9 +62,9 @@
 }
 .estado.disponible, .estado.confirmada, .estado.resuelta { background: var(--ok-fondo); color: var(--ok-texto); border-color: var(--ok-borde); }
 .estado.averiado, .estado.rechazada { background: var(--error-fondo); color: var(--error-texto); border-color: var(--error-borde); }
-.estado.pendiente, .estado.abierta { background: #fff8e6; color: #7a5200; border-color: #e6cf8f; }
-.estado.en_reparacion, .estado.promovida { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
-.estado.en_espera, .estado.en_espera_mantenimiento, .estado.retirado { background: #f3f0ff; color: #5b21b6; border-color: #ddd6fe; }
+.estado.pendiente, .estado.abierta { background: var(--aviso-fondo); color: var(--aviso-texto); border-color: var(--aviso-borde); }
+.estado.en_reparacion, .estado.promovida { background: var(--info-fondo); color: var(--info-texto); border-color: var(--info-borde); }
+.estado.en_espera, .estado.en_espera_mantenimiento, .estado.retirado { background: var(--violeta-fondo); color: var(--violeta-texto); border-color: var(--violeta-borde); }
 .estado.devuelta, .estado.cancelada { background: var(--superficie); color: var(--texto); border-color: var(--borde); }
 
 /* ---------- Lista de filas (components/Lista.tsx) ---------- */
@@ -88,11 +88,11 @@
   align-items: end;
   margin-top: 12px;
   padding: 14px;
-  background: #fff;
+  background: var(--fondo);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
 }
-.subformulario-espera { background: #fbfbfe; border-color: #dcd7fe; }
+.subformulario-espera { background: var(--espera-fondo); border-color: var(--espera-borde); }
 .subformulario .campo { margin-bottom: 0; }
 .subformulario .campo-ancho,
 .subformulario .acciones,
@@ -105,7 +105,7 @@
   margin-top: 10px;
   padding: 10px 14px;
   font-size: 0.9rem;
-  background: #fff;
+  background: var(--fondo);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
 }

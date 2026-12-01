@@ -1,4 +1,5 @@
 import Boton from './components/Boton.tsx'
+import BotonTema from './components/BotonTema.tsx'
 import { RefrescoProvider } from './hooks/refresco.tsx'
 import { useUsuario } from './hooks/useUsuario.ts'
 import { useSesion } from './auth/sesion.ts'
@@ -34,6 +35,7 @@ export default function App() {
             <Boton variante="secundario" onClick={() => void cerrarSesion()}>
               Cerrar sesión
             </Boton>
+            <BotonTema />
           </p>
         </header>
 

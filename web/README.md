@@ -28,6 +28,7 @@ src/
 │   ├── Lista.tsx                # Lista, Fila, Estado (etiqueta) y Vacio
 │   ├── Mensajes.tsx             # ErroresLista, MensajeError, MensajeOk
 │   ├── Carga.tsx                # "Cargando…" y "No se pudo cargar" con Reintentar
+│   ├── BotonTema.tsx            # alterna modo claro / oscuro
 │   └── Seccion.tsx              # título numerado + contenido
 ├── features/                # una carpeta por función, cada una con sus datos y su estado
 │   ├── impacto/         PanelImpacto                                 (HU-10)
@@ -41,8 +42,9 @@ src/
 │   ├── useDatos.ts              # carga un bloque de datos y lo recarga cuando se le avisa
 │   ├── refresco.tsx             # aviso entre secciones: refrescar('catalogo', 'pendientes'…)
 │   ├── useAccion.ts             # ocupado + errores + mensaje de éxito de cualquier acción
+│   ├── useTema.ts               # tema claro u oscuro
 │   └── useUsuario.ts            # quién eres y qué rol tienes (GET /auth/yo)
-├── utils/                   # formato.ts (fechas, categorías, mensajes) y permisos.ts (qué ve cada rol)
+├── utils/                   # formato.ts (fechas, categorías, mensajes), permisos.ts (qué ve cada rol) y tema.ts (claro/oscuro)
 └── styles/                  # tokens.css (variables), base.css, componentes.css, paginas.css
 ```
 
@@ -73,6 +75,8 @@ Todos miden lo mismo (alto 2,5 rem; 2,75 rem en el móvil), usan la misma letra 
 **Mensajes**: errores con `role="alert"` y listas de mensajes; éxito en una región `aria-live`; todos con el mismo estilo.
 
 **Colores y medidas** salen de `styles/tokens.css`: cambiar un valor ahí cambia toda la aplicación.
+
+**Modo oscuro.** El botón «Modo oscuro» / «Modo claro» está en el login y en el encabezado. La primera vez usa la preferencia del sistema; después recuerda la elección (`localStorage`, clave `recircula-tema`). Funciona con una segunda paleta en `tokens.css` (`:root[data-tema='oscuro']`): ningún componente lleva colores fijos, y las parejas texto/fondo mantienen contraste 4,5:1 o más. La lógica está en `utils/tema.ts`, `hooks/useTema.ts` y `components/BotonTema.tsx`. Si agregas un color nuevo, defínelo como variable en las dos paletas.
 
 ## Móvil y accesibilidad
 

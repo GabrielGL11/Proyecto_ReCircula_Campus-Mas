@@ -36,13 +36,13 @@ input, select, textarea {
   padding: 0.5rem 0.7rem;
   font: inherit; /* 16 px: evita el zoom automático de iOS al enfocar un campo */
   color: var(--texto-fuerte);
-  background: #fff;
+  background: var(--campo-fondo);
   border: 1px solid var(--borde-campo);
   border-radius: var(--radio);
 }
 textarea { resize: vertical; }
-option { background: #fff; color: var(--texto-fuerte); }
-::placeholder { color: #5b6776; opacity: 1; } /* 5,76:1 sobre blanco */
+option { background: var(--campo-fondo); color: var(--texto-fuerte); }
+::placeholder { color: var(--placeholder); opacity: 1; }
 [aria-invalid='true'] { border-color: var(--error); }
 
 :is(input, select, textarea, button):focus-visible {

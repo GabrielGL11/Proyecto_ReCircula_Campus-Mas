@@ -4,6 +4,9 @@
 
   /* Color */
   --texto: #3f4b5b;
+  --campo-fondo: #ffffff;
+  --placeholder: #5b6776; /* 5,76:1 sobre blanco */
+  --sobre-primario: #ffffff;
   --texto-fuerte: #14263f;
   --fondo: #ffffff;
   --fondo-pagina: #eef1f5;
@@ -20,6 +23,17 @@
   --ok-fondo: #f1f8f4;
   --ok-borde: #b7d9c4;
   --ok-texto: #1d5a37;
+  --aviso-fondo: #fff8e6;
+  --aviso-borde: #e6cf8f;
+  --aviso-texto: #7a5200;
+  --info-fondo: #e0f2fe;
+  --info-borde: #bae6fd;
+  --info-texto: #0369a1;
+  --violeta-fondo: #f3f0ff;
+  --violeta-borde: #ddd6fe;
+  --violeta-texto: #5b21b6;
+  --espera-fondo: #fbfbfe;
+  --espera-borde: #dcd7fe;
 
   /* Tipografía */
   --serif: Georgia, 'Times New Roman', serif;
@@ -30,4 +44,42 @@
   --alto-control: 2.5rem; /* botones y campos miden lo mismo */
   --alto-tactil: 2.75rem; /* mínimo cómodo para el dedo en el móvil */
   --espacio: 1rem;
+}
+
+/* Modo oscuro: se activa con el botón «Modo oscuro» (o según el sistema la primera vez).
+   Todas las parejas texto/fondo mantienen contraste mínimo 4,5:1 (RNF-01). */
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+
+  --texto: #c3ccd8;
+  --texto-fuerte: #eef2f7;
+  --fondo: #141b26;
+  --fondo-pagina: #0d121a;
+  --superficie: #1b2432;
+  --borde: #33405a;
+  --borde-campo: #7d8ca3;
+  --campo-fondo: #0f1620;
+  --placeholder: #9aa7ba;
+  --primario: #8fb4ea;
+  --primario-hover: #aac6f0;
+  --sobre-primario: #0f1b2d;
+  --error: #ff8f94;
+  --error-fondo: #3a1b1e;
+  --error-borde: #7a3a3e;
+  --error-texto: #ffc9cb;
+  --ok: #5fc58a;
+  --ok-fondo: #14301f;
+  --ok-borde: #2f6a47;
+  --ok-texto: #a8e3c0;
+  --aviso-fondo: #3a2e0f;
+  --aviso-borde: #7a6320;
+  --aviso-texto: #f5d98b;
+  --info-fondo: #0f2b3d;
+  --info-borde: #1f5577;
+  --info-texto: #a9d8f7;
+  --violeta-fondo: #271f4a;
+  --violeta-borde: #4b3e8a;
+  --violeta-texto: #cbbdfa;
+  --espera-fondo: #1a1736;
+  --espera-borde: #4b3e8a;
 }
